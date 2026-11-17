@@ -63,6 +63,23 @@ services:
     environment:
       KAFKA_CLUSTERS_0_NAME: local
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+
+  card-postgres:
+    image: postgres:16-alpine
+    container_name: ft-card-postgres
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_DB: carddb
+      POSTGRES_USER: cardservice
+      POSTGRES_PASSWORD: cardservice_dev
+    volumes:
+      - card_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cardservice -d carddb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
       
   jenkins:
     image: jenkins/jenkins:lts-jdk21
@@ -76,6 +93,31 @@ services:
     environment:
       JAVA_OPTS: "-Djenkins.install.runSetupWizard=false"
   
+  card-service:
+    build:
+      context: ./services/card-service
+      dockerfile: Dockerfile
+    container_name: ft-card-service
+    ports:
+      - "8081:8081"
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:postgresql://card-postgres:5432/carddb
+      SPRING_DATASOURCE_USERNAME: cardservice
+      SPRING_DATASOURCE_PASSWORD: cardservice_dev
+    depends_on:
+      kafka:
+        condition: service_healthy
+      card-postgres:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD-SHELL", "wget -q --spider http://localhost:8081/api/credit-cards/health || exit 1" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
 volumes:
   jenkins_home:
   azurite_data:
+  card_postgres_data:
