@@ -648,6 +648,7 @@ Endpoints for managing user transactions.
 | categoryId | string (uuid) | **Yes** | |
 | paymentMethodId | string (uuid) | **Yes** | |
 | isCreditCardPurchase | boolean | No | |
+| creditCardId | string (uuid) | Required when `isCreditCardPurchase` is true | Selected card-service credit card |
 | installment | `InstallmentDto` | No | |
 | isReimbursement | boolean | No | |
 | reimbursement | `ReimbursementDto` | No | |

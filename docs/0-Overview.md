@@ -221,6 +221,7 @@ committed to the repository.
 
 - [Local setup guide](3-Setup.md)
 - [System architecture](1-Architecture.md)
+- [Next implementations](4-Next_Implementations.md)
 - [Product overview](PRODUCT.md)
 - [API documentation](2-API_Documentation.md)
 - [Documentation index](README.md)
