@@ -78,7 +78,7 @@ public class Transaction
 
         transacion._domainEvents.Add(new TransactionCreatedEvent()
         {
-            TransactionId =  transacion.Id,
+            TransactionId = transacion.Id,
             UserId = userId,
             Amount = money.Amount,
             Currency = money.Currency,

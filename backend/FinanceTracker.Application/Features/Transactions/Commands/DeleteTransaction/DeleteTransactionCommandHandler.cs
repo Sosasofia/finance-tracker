@@ -7,7 +7,7 @@ namespace FinanceTracker.Application.Features.Transactions.Commands.DeleteTransa
 public class DeleteTransactionCommandHandler : IRequestHandler<DeleteTransactionCommand, Unit>
 {
     private readonly ITransactionRepository _transactionRepository;
-    private readonly IEventPublisher  _eventPublisher;
+    private readonly IEventPublisher _eventPublisher;
 
     public DeleteTransactionCommandHandler(
         ITransactionRepository transactionRepository,
