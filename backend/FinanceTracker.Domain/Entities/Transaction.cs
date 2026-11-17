@@ -1,4 +1,5 @@
 ﻿using FinanceTracker.Domain.Enums;
+using FinanceTracker.Domain.Events;
 using FinanceTracker.Domain.Exceptions;
 using FinanceTracker.Domain.ValueObjects;
 
@@ -6,6 +7,10 @@ namespace FinanceTracker.Domain.Entities;
 
 public class Transaction
 {
+    private readonly List<IDomainEvent> _domainEvents = [];
+    public IReadOnlyCollection<IDomainEvent> DomainEvents => _domainEvents.AsReadOnly();
+    public void ClearDomainEvents() => _domainEvents.Clear();
+
     private readonly List<Installment> _installments = [];
 
     public Guid Id { get; private set; }
@@ -58,7 +63,7 @@ public class Transaction
             throw new DomainException("Transaction must belong to a user.");
         }
 
-        return new Transaction
+        var transacion = new Transaction
         {
             Id = Guid.NewGuid(),
             Money = money,
@@ -70,6 +75,19 @@ public class Transaction
             PaymentMethodId = paymentMethodId,
             CreatedAt = DateTime.UtcNow
         };
+
+        transacion._domainEvents.Add(new TransactionCreatedEvent()
+        {
+            TransactionId =  transacion.Id,
+            UserId = userId,
+            Amount = money.Amount,
+            Currency = money.Currency,
+            Type = type.ToString(),
+            Name = name,
+            Date = date
+        });
+
+        return transacion;
     }
 
     public void UpdateDetails(string newName, string? newDescription)
@@ -203,6 +221,12 @@ public class Transaction
     {
         IsDeleted = true;
         DeletedAt = DateTime.UtcNow;
+
+        _domainEvents.Add(new TransactionDeletedEvent
+        {
+            TransactionId = Id,
+            UserId = UserId
+        });
     }
 
     public void Restore()
