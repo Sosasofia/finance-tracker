@@ -9,6 +9,11 @@ namespace FinanceTracker.Infrastructure.Messaging;
 
 public sealed class KafkaEventPublisher : IEventPublisher, IDisposable
 {
+    private static readonly JsonSerializerOptions EventJsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+    };
+
     private readonly IProducer<string, string> _producer;
     private readonly ILogger<KafkaEventPublisher> _logger;
 
@@ -33,7 +38,7 @@ public sealed class KafkaEventPublisher : IEventPublisher, IDisposable
         var message = new Message<string, string>
         {
             Key = domainEvent.EventId.ToString(),
-            Value = JsonSerializer.Serialize(domainEvent, domainEvent.GetType())
+            Value = JsonSerializer.Serialize(domainEvent, domainEvent.GetType(), EventJsonOptions)
         };
 
         try

@@ -31,6 +31,7 @@ public class Transaction
 
     public Guid? CategoryId { get; private set; }
     public Guid? PaymentMethodId { get; private set; }
+    public Guid? CreditCardId { get; private set; }
     public Guid? ReimbursementId { get; private set; }
 
     public virtual Category Category { get; private set; }
@@ -51,7 +52,10 @@ public class Transaction
         TransactionType type,
         Guid userId,
         Guid categoryId,
-        Guid paymentMethodId)
+        Guid paymentMethodId,
+        bool isCreditCardPurchase = false,
+        Guid? creditCardId = null,
+        int? installments = null)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -73,6 +77,8 @@ public class Transaction
             UserId = userId,
             CategoryId = categoryId,
             PaymentMethodId = paymentMethodId,
+            IsCreditCardPurchase = isCreditCardPurchase,
+            CreditCardId = creditCardId,
             CreatedAt = DateTime.UtcNow
         };
 
@@ -84,7 +90,10 @@ public class Transaction
             Currency = money.Currency,
             Type = type.ToString(),
             Name = name,
-            Date = date
+            Date = date,
+            IsCreditCardPurchase = isCreditCardPurchase,
+            CreditCardId = creditCardId,
+            Installments = installments
         });
 
         return transacion;

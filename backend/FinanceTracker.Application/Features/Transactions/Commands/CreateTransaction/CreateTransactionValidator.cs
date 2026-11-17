@@ -46,11 +46,15 @@ public class CreateTransactionCommandValidator : AbstractValidator<CreateTransac
 
         When(x => x.IsCreditCardPurchase, () =>
         {
+            RuleFor(x => x.CreditCardId)
+                .NotEmpty().WithMessage("Credit card is required for credit card purchases.");
             RuleFor(x => x.Installment)
                 .NotNull().WithMessage("Installment details must be provided.")
                 .SetValidator(new InstallmentDtoValidator()!); // Use the nested validator
         }).Otherwise(() =>
         {
+            RuleFor(x => x.CreditCardId)
+                .Null().WithMessage("Credit card should not be provided for non-credit-card purchases.");
             RuleFor(x => x.Installment)
                 .Null().WithMessage("Installment details should not be provided.");
         });

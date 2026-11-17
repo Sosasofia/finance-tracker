@@ -181,6 +181,9 @@ namespace FinanceTracker.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<Guid?>("CreditCardId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime>("Date")
                         .HasColumnType("datetime2");
 
@@ -229,7 +232,7 @@ namespace FinanceTracker.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("PaymentMethodId");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId", "CreditCardId");
 
                     b.ToTable("transaction", (string)null);
                 });

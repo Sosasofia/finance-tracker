@@ -21,6 +21,7 @@ public record TransactionResponse
     public Guid? CategoryId { get; init; }
     public CategoryDto? Category { get; init; }
     public Guid? PaymentMethodId { get; init; }
+    public Guid? CreditCardId { get; init; }
     public PaymentMethodDto? PaymentMethod { get; init; }
     public IEnumerable<InstallmentResponse> Installments { get; init; } = [];
     public ReimbursementDto? Reimbursement { get; init; }
@@ -41,6 +42,7 @@ public record TransactionResponse
 
         CategoryId = src.CategoryId,
         PaymentMethodId = src.PaymentMethodId,
+        CreditCardId = src.CreditCardId,
 
         Category = src.Category != null ? CategoryDto.MapFrom(src.Category) : null,
         PaymentMethod = src.PaymentMethod != null ? PaymentMethodDto.MapFrom(src.PaymentMethod) : null,

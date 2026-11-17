@@ -57,6 +57,8 @@ public class ApplicationDbContext : DbContext
                 .HasForeignKey(t => t.PaymentMethodId)
                 .OnDelete(DeleteBehavior.Restrict);
 
+            builder.HasIndex(t => new { t.UserId, t.CreditCardId });
+
             builder.HasOne(t => t.User)
                 .WithMany()
                 .HasForeignKey(t => t.UserId)

@@ -49,7 +49,10 @@ public class CreateTransactionCommandHandler : IRequestHandler<CreateTransaction
             command.Type,
             command.UserId,
             command.CategoryId,
-            command.PaymentMethodId
+            command.PaymentMethodId,
+            command.IsCreditCardPurchase,
+            command.CreditCardId,
+            command.Installment?.Number
         );
 
         if (!string.IsNullOrWhiteSpace(command.Description))

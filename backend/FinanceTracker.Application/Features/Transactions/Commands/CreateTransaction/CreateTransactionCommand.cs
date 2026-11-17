@@ -15,6 +15,7 @@ public record CreateTransactionCommand(
     string? Notes = null,
     string? ReceiptUrl = null,
     bool IsCreditCardPurchase = false,
+    Guid? CreditCardId = null,
     InstallmentDto? Installment = null,
     bool IsReimbursement = false,
     ReimbursementDto? Reimbursement = null
