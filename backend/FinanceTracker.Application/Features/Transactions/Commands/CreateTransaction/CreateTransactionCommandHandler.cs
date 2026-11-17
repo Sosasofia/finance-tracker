@@ -13,17 +13,20 @@ public class CreateTransactionCommandHandler : IRequestHandler<CreateTransaction
     private readonly ICategoryRepository _categoryRepository;
     private readonly IPaymentMethodRepository _paymentMethodRepository;
     private readonly IReceiptRepository _receiptRepository;
+    private readonly IEventPublisher _eventPublisher;
 
     public CreateTransactionCommandHandler(
         ITransactionRepository transactionRepository,
         ICategoryRepository categoryRepository,
         IPaymentMethodRepository paymentMethodRepository,
-        IReceiptRepository receiptRepository)
+        IReceiptRepository receiptRepository,
+        IEventPublisher eventPublisher)
     {
         _transactionRepository = transactionRepository;
         _categoryRepository = categoryRepository;
         _paymentMethodRepository = paymentMethodRepository;
         _receiptRepository = receiptRepository;
+        _eventPublisher = eventPublisher;
     }
 
     public async Task<TransactionResponse> Handle(CreateTransactionCommand command, CancellationToken ct)
@@ -82,6 +85,14 @@ public class CreateTransactionCommandHandler : IRequestHandler<CreateTransaction
         }
 
         await _transactionRepository.AddTransactionAsync(transaction, ct);
+
+        foreach (var domainEvent in transaction.DomainEvents)
+        {
+            await _eventPublisher.PublishAsync(domainEvent, ct);
+        }
+
+        transaction.ClearDomainEvents();
+
         if (!string.IsNullOrWhiteSpace(command.ReceiptUrl))
         {
             await _receiptRepository.SaveChangesAsync(ct);

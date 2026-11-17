@@ -6,12 +6,15 @@ namespace FinanceTracker.Application.Features.Transactions.Commands.DeleteTransa
 
 public class DeleteTransactionCommandHandler : IRequestHandler<DeleteTransactionCommand, Unit>
 {
-
     private readonly ITransactionRepository _transactionRepository;
+    private readonly IEventPublisher  _eventPublisher;
 
-    public DeleteTransactionCommandHandler(ITransactionRepository transactionRepository)
+    public DeleteTransactionCommandHandler(
+        ITransactionRepository transactionRepository,
+        IEventPublisher eventPublisher)
     {
         _transactionRepository = transactionRepository;
+        _eventPublisher = eventPublisher;
     }
 
     public async Task<Unit> Handle(DeleteTransactionCommand command, CancellationToken ct)
@@ -26,6 +29,13 @@ public class DeleteTransactionCommandHandler : IRequestHandler<DeleteTransaction
         transaction.SoftDelete();
 
         await _transactionRepository.UpdateTransactionAsync(transaction, ct);
+
+        foreach (var domainEvent in transaction.DomainEvents)
+        {
+            await _eventPublisher.PublishAsync(domainEvent, ct);
+        }
+
+        transaction.ClearDomainEvents();
 
         return Unit.Value;
     }

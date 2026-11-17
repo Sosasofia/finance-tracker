@@ -6,6 +6,7 @@ using FinanceTracker.Application.Common.Interfaces;
 using FinanceTracker.Application.Common.Interfaces.Services;
 using FinanceTracker.Domain.Interfaces;
 using FinanceTracker.Infrastructure.Files;
+using FinanceTracker.Infrastructure.Messaging;
 using FinanceTracker.Infrastructure.Persistence;
 using FinanceTracker.Infrastructure.Repositories;
 using FinanceTracker.Infrastructure.Services;
@@ -111,6 +112,16 @@ public static class InfrastructureDependencyInjection
         });
 
         services.AddScoped<IReceiptStorageService, AzureBlobStorageService>();
+
+        var kafkaEnabled = configuration.GetValue<bool>("Kafka:Enabled", false);
+        if (kafkaEnabled)
+        {
+            services.AddSingleton<IEventPublisher, KafkaEventPublisher>();
+        }
+        else
+        {
+            services.AddSingleton<IEventPublisher, NoOpEventPublisher>();
+        }
 
         return services;
     }
