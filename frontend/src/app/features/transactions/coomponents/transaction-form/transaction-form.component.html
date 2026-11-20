@@ -176,7 +176,20 @@
         >
 
         @if (transactionForm.get('isCreditCardPurchase')?.value) {
-          <div [formGroup]="installmentGroup" class="form-grid nested-grid">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Credit card</mat-label>
+              <mat-select formControlName="creditCardId">
+                @for (card of creditCards(); track card.id) {
+                  <mat-option [value]="card.id">
+                    {{ card.alias || card.bankName }} (**** {{ card.lastFourDigits }})
+                  </mat-option>
+                }
+              </mat-select>
+              @if (creditCards().length === 0) {
+                <mat-hint>No active credit cards available.</mat-hint>
+              }
+            </mat-form-field>
+            <div [formGroup]="installmentGroup" class="form-grid nested-grid">
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
               <mat-label>Installments</mat-label>
               <input matInput type="number" formControlName="number" />

@@ -10,7 +10,7 @@ import {
   ViewChild,
   ChangeDetectionStrategy,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
   FormBuilder,
@@ -32,7 +32,10 @@ import { MatRadioModule } from '@angular/material/radio';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
+import { AuthService } from '../../../../core/auth/auth.service';
 import { TransactionService } from '../../../../core/services/transaction.service';
+import { CreditCardService } from '../../../../core/services/credit-card.service';
+import { CreditCard } from '../../../../shared/models/credit-card.model';
 import { Transaction, TransactionType } from '../../../../shared/models/transaction.model';
 import { ExtractedReceiptData } from '../../../receipt-uploader/receipt-data.model';
 
@@ -96,14 +99,27 @@ export class TransactionFormComponent {
   });
 
   private fb = inject(FormBuilder);
+  private authService = inject(AuthService);
   private transactionService = inject(TransactionService);
+  private creditCardService = inject(CreditCardService);
 
   paymentMethods = toSignal(this.transactionService.getPaymentMethods(), { initialValue: [] });
   categories = toSignal(this.transactionService.getCategories(), { initialValue: [] });
+  creditCards = signal<CreditCard[]>([]);
 
   transactionForm: FormGroup = this.buildForm();
 
   constructor() {
+    if (this.authService.currentUser()) {
+      this.creditCardService
+        .getCards()
+        .pipe(takeUntilDestroyed())
+        .subscribe({
+          next: (cards) => this.creditCards.set(cards),
+          error: (error) => console.error('Unable to load credit cards.', error),
+        });
+    }
+
     effect(() => {
       const tx = this.transaction();
       untracked(() => {
@@ -159,6 +175,7 @@ export class TransactionFormComponent {
       notes: [''],
       receiptUrl: [''],
       isCreditCardPurchase: [false],
+      creditCardId: [{ value: null, disabled: true }],
       isReimbursement: [false],
       categoryId: [null, { validators: [Validators.required] }],
       paymentMethodId: [null, { validators: [Validators.required] }],
@@ -206,6 +223,18 @@ export class TransactionFormComponent {
         const isEnabled = isEnabledSignal();
         untracked(() => {
           this.toggleGroupState(group, isEnabled);
+          if (groupName === 'installment') {
+            const cardControl = form.get('creditCardId');
+            if (isEnabled) {
+              cardControl?.enable();
+              cardControl?.setValidators(Validators.required);
+            } else {
+              cardControl?.reset();
+              cardControl?.clearValidators();
+              cardControl?.disable();
+            }
+            cardControl?.updateValueAndValidity({ emitEvent: false });
+          }
         });
       });
     }
@@ -230,6 +259,9 @@ export class TransactionFormComponent {
 
     if (transaction.isCreditCardPurchase) {
       this.toggleGroupState(this.installmentGroup, true);
+      this.transactionForm.get('creditCardId')?.enable();
+      this.transactionForm.get('creditCardId')?.setValidators(Validators.required);
+      this.transactionForm.get('creditCardId')?.updateValueAndValidity({ emitEvent: false });
     }
     if (transaction.isReimbursement) {
       this.toggleGroupState(this.reimbursementGroup, true);
@@ -292,6 +324,7 @@ export class TransactionFormComponent {
       categoryId: null,
       paymentMethodId: null,
       isCreditCardPurchase: false,
+      creditCardId: null,
       isReimbursement: false,
     };
 

@@ -1,9 +1,9 @@
 /* disable @typescript-eslint/no-explicit-any*/
-import { HttpClient } from '@angular/common/http';
 import { Component, NgZone, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 
 import { environment } from '../../../environments/environment';
+import { AuthService } from '../../core/auth/auth.service';
 declare const google: any;
 
 @Component({
@@ -18,7 +18,7 @@ export class GoogleSignInComponent implements OnInit, OnDestroy {
 
   constructor(
     private ngZone: NgZone,
-    private http: HttpClient,
+    private authService: AuthService,
     private router: Router
   ) {}
 
@@ -59,7 +59,7 @@ export class GoogleSignInComponent implements OnInit, OnDestroy {
   handleCredentialResponse(response: any) {
     const idToken = response.credential;
 
-    this.http.post(`${environment.apiUrl}/auth/google-login`, { IdToken: idToken }).subscribe({
+    this.authService.googleLogin(idToken).subscribe({
       next: () => {
         this.router.navigate(['/dashboard']);
       },

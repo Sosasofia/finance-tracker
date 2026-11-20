@@ -24,6 +24,7 @@ export interface Transaction {
   isCreditCardPurchase: boolean;
   categoryId: string;
   paymentMethodId: string;
+  creditCardId?: string;
   userId: string;
   isReimbursement: boolean;
   installments?: Installment[];

@@ -102,13 +102,13 @@ describe('AuthService', () => {
   });
 
   describe('login', () => {
-    it('should make a POST request and chain a checkSession call on success', () => {
+    it('should make a POST request and store the authenticated user', () => {
       const mockCredentials: UserCredentials = {
         email: 'test@test.com',
         password: 'password123',
       } as UserCredentials;
-      const mockResponse: AuthResponse = { token: 'mock-token-123' } as AuthResponse;
       const mockUser: UserSessionDto = { id: '1', email: 'test@test.com' } as UserSessionDto;
+      const mockResponse: AuthResponse = { token: 'mock-token-123', user: mockUser };
 
       service.login(mockCredentials).subscribe();
 
@@ -119,24 +119,19 @@ describe('AuthService', () => {
 
       loginReq.flush(mockResponse);
 
-      const meReq = httpMock.expectOne(`${apiUrl}/me`);
-      expect(meReq.request.method).toBe('GET');
-
-      meReq.flush(mockUser);
-
       expect(service.currentUser()).toEqual(mockUser);
     });
   });
 
   describe('register', () => {
-    it('should make a POST request and chain a checkSession call on success', () => {
+    it('should make a POST request and store the authenticated user', () => {
       const mockRegisterData = {
         email: 'test@test.com',
         password: 'password123',
         name: 'John Doe',
       };
-      const mockResponse: AuthResponse = { token: 'mock-token-123' } as AuthResponse;
       const mockUser: UserSessionDto = { id: '1', name: 'John Doe' } as UserSessionDto;
+      const mockResponse: AuthResponse = { token: 'mock-token-123', user: mockUser };
 
       service.register(mockRegisterData).subscribe();
 
@@ -146,11 +141,6 @@ describe('AuthService', () => {
       expect(registerReq.request.withCredentials).toBeTrue();
 
       registerReq.flush(mockResponse);
-
-      const meReq = httpMock.expectOne(`${apiUrl}/me`);
-      expect(meReq.request.method).toBe('GET');
-
-      meReq.flush(mockUser);
 
       expect(service.currentUser()).toEqual(mockUser);
     });

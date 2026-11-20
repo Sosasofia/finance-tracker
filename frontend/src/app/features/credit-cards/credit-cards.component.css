@@ -1,0 +1,97 @@
+:host {
+  display: block;
+}
+
+.credit-cards-page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 32px;
+}
+
+.page-header {
+  margin-bottom: 28px;
+}
+
+.page-header h1,
+.section-heading h2 {
+  margin: 0;
+}
+
+.page-header p {
+  color: #64748b;
+  margin: 8px 0 0;
+}
+
+.section-heading {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.cards-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+.credit-card {
+  min-height: 180px;
+}
+
+.card-detail {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 18px;
+}
+
+.card-detail span,
+.statement-dates {
+  color: #64748b;
+}
+
+.statement-dates {
+  font-size: 0.85rem;
+  margin-bottom: 0;
+}
+
+.add-card-section {
+  margin-top: 28px;
+}
+
+.card-form {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 20px;
+}
+
+.card-form button {
+  justify-self: start;
+}
+
+.day-fields {
+  display: grid;
+  gap: 14px;
+  grid-column: span 2;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.error-message {
+  color: #b91c1c;
+}
+
+@media (max-width: 700px) {
+  .credit-cards-page {
+    padding: 20px 16px;
+  }
+
+  .card-form,
+  .day-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .day-fields {
+    grid-column: span 1;
+  }
+}

@@ -1,0 +1,120 @@
+<div class="credit-cards-page">
+  <header class="page-header">
+    <div>
+      <h1>Credit cards</h1>
+      <p>Manage the cards available for your transactions.</p>
+    </div>
+  </header>
+
+  @if (errorMessage()) {
+    <p class="error-message" role="alert">{{ errorMessage() }}</p>
+  }
+
+  <section class="cards-section" aria-labelledby="your-cards-title">
+    <div class="section-heading">
+      <h2 id="your-cards-title">Your cards</h2>
+      @if (isLoading()) {
+        <mat-spinner diameter="24" aria-label="Loading credit cards"></mat-spinner>
+      }
+    </div>
+
+    @if (!isLoading() && cards().length === 0) {
+      <mat-card class="empty-card">
+        <mat-card-content>No credit cards have been added yet.</mat-card-content>
+      </mat-card>
+    } @else {
+      <div class="cards-grid">
+        @for (card of cards(); track card.id) {
+          <mat-card class="credit-card">
+            <mat-card-header>
+              <mat-card-title>{{ card.alias || card.bankName }}</mat-card-title>
+              <mat-card-subtitle>{{ card.network }} · **** {{ card.lastFourDigits }}</mat-card-subtitle>
+            </mat-card-header>
+            <mat-card-content>
+              <div class="card-detail">
+                <span>Credit limit</span>
+                <strong>{{ card.creditLimit | number: '1.2-2' }}</strong>
+              </div>
+              <div class="card-detail">
+                <span>Current statement</span>
+                <strong>{{ card.currentStatement?.totalAmount ?? 0 | number: '1.2-2' }}</strong>
+              </div>
+              @if (card.currentStatement) {
+                <p class="statement-dates">
+                  Closes {{ card.currentStatement.closingDate | date: 'mediumDate' }} ·
+                  Due {{ card.currentStatement.dueDate | date: 'mediumDate' }}
+                </p>
+              }
+            </mat-card-content>
+          </mat-card>
+        }
+      </div>
+    }
+  </section>
+
+  <section class="add-card-section" aria-labelledby="add-card-title">
+    <mat-card>
+      <mat-card-header>
+        <mat-card-title id="add-card-title">Add a credit card</mat-card-title>
+        <mat-card-subtitle>Only the last four digits are stored.</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <form [formGroup]="cardForm" (ngSubmit)="onSubmit()" class="card-form">
+          <mat-form-field appearance="outline">
+            <mat-label>Bank</mat-label>
+            <input matInput formControlName="bankName" />
+            @if (cardForm.controls.bankName.hasError('required')) {
+              <mat-error>Bank is required.</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Network</mat-label>
+            <mat-select formControlName="network">
+              <mat-option value="Visa">Visa</mat-option>
+              <mat-option value="Mastercard">Mastercard</mat-option>
+              <mat-option value="American Express">American Express</mat-option>
+              <mat-option value="Other">Other</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Alias (optional)</mat-label>
+            <input matInput formControlName="alias" placeholder="My Santander card" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Last four digits</mat-label>
+            <input matInput type="text" formControlName="lastFourDigits" maxlength="4">
+            @if (cardForm.controls.lastFourDigits.invalid && cardForm.controls.lastFourDigits.touched) {
+              <mat-error>Enter exactly four digits.</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Credit limit</mat-label>
+            <input matInput type="number" formControlName="creditLimit" min="0.01" />
+            @if (cardForm.controls.creditLimit.invalid && cardForm.controls.creditLimit.touched) {
+              <mat-error>Enter a credit limit greater than zero.</mat-error>
+            }
+          </mat-form-field>
+
+          <div class="day-fields">
+            <mat-form-field appearance="outline">
+              <mat-label>Closing day (optional)</mat-label>
+              <input matInput type="number" formControlName="closingDay" min="1" max="31" />
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Due day (optional)</mat-label>
+              <input matInput type="number" formControlName="dueDay" min="1" max="31" />
+            </mat-form-field>
+          </div>
+
+          <button mat-flat-button color="primary" type="submit" [disabled]="cardForm.invalid || isSaving()">
+            {{ isSaving() ? 'Adding…' : 'Add credit card' }}
+          </button>
+        </form>
+      </mat-card-content>
+    </mat-card>
+  </section>
+</div>

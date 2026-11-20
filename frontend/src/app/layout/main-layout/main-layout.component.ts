@@ -88,6 +88,7 @@ export class MainLayoutComponent implements OnInit {
     { path: '/expense', icon: 'keyboard_arrow_up', label: 'Expense', mobileOnly: false },
     { path: '/receipts', icon: 'photo_camera', label: 'Receipts', mobileOnly: false },
     { path: '/analytics', icon: 'pie_chart_outline', label: 'Analytics', mobileOnly: false },
+    { path: '/credit-cards', icon: 'credit_card', label: 'Credit Cards', mobileOnly: false },
     { path: '/settings', icon: 'settings', label: 'Settings', mobileOnly: false },
   ]);
 

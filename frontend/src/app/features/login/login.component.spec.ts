@@ -51,7 +51,12 @@ describe('LoginComponent', () => {
   });
 
   it('should call AuthService.Login on form submit', () => {
-    mockAuthService.login.and.returnValue(of({ token: 'fake-token', email: 'test@email.com' }));
+    mockAuthService.login.and.returnValue(
+      of({
+        token: 'fake-token',
+        user: { id: '1', name: 'Test User', email: 'test@email.com', picture: '' },
+      })
+    );
     const mockCredentials: UserCredentials = {
       email: 'test@email.com',
       password: 'testpassword',
@@ -64,7 +69,12 @@ describe('LoginComponent', () => {
   });
 
   it('should navigate to /dashboard on successful login', () => {
-    mockAuthService.login.and.returnValue(of({ token: 'fake-token', email: 'test@email.com' }));
+    mockAuthService.login.and.returnValue(
+      of({
+        token: 'fake-token',
+        user: { id: '1', name: 'Test User', email: 'test@email.com', picture: '' },
+      })
+    );
 
     component.form.setValue({ email: 'test@email.com', password: 'testpassword' });
     component.onSubmit();
