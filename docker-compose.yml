@@ -84,16 +84,23 @@ services:
   jenkins:
     image: jenkins/jenkins:lts-jdk21
     container_name: ft-jenkins
+    user: root
+    entrypoint: >
+      bash -c "
+      (dpkg -s libatomic1 >/dev/null 2>&1 || (apt-get update && apt-get install -y libatomic1 chromium)) &&
+      exec runuser -u jenkins -- /usr/bin/tini -- /usr/local/bin/jenkins.sh
+      "
     ports:
       - "8080:8080"
       - "50000:50000"
     volumes:
       - jenkins_home:/var/jenkins_home
-      - /var/run/docker.sock:/var/run/docker.sock
+      - .:/repo:ro
     environment:
-      JAVA_OPTS: "-Djenkins.install.runSetupWizard=false"
+      JAVA_OPTS: "-Djenkins.install.runSetupWizard=false -Dhudson.plugins.git.GitSCM.ALLOW_LOCAL_CHECKOUT=true"
   
   card-service:
+    profiles: ["apps"] # Solo se levanta si se usa: docker compose --profile apps up -d
     build:
       context: ./services/card-service
       dockerfile: Dockerfile
