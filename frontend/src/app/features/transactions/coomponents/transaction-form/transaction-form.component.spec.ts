@@ -257,9 +257,7 @@ describe('TransactionFormComponent', () => {
     expect(component.transactionForm.get('paymentSourceType')?.value).toBeNull();
     expect(component.transactionForm.get('paymentMethodId')?.value).toBe('existing-debit-method');
 
-    paymentMethods$.next([
-      { id: 'existing-debit-method', name: 'Debit card', type: 'debit' },
-    ]);
+    paymentMethods$.next([{ id: 'existing-debit-method', name: 'Debit card', type: 'debit' }]);
     fixture.detectChanges();
 
     expect(component.transactionForm.get('paymentSourceType')?.value).toBe(PaymentSourceType.Debit);

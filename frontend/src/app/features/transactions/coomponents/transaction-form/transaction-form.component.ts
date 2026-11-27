@@ -368,8 +368,7 @@ export class TransactionFormComponent {
       ...transaction,
       date: transaction.date ? new Date(transaction.date) : new Date(),
       paymentSourceType:
-        paymentSourceType ??
-        (transaction.paymentMethodId ? null : PaymentSourceType.Cash),
+        paymentSourceType ?? (transaction.paymentMethodId ? null : PaymentSourceType.Cash),
       paymentSourceId:
         transaction.paymentSourceId ??
         (paymentSourceType === PaymentSourceType.CreditCard ? transaction.creditCardId : null),
