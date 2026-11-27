@@ -1,7 +1,5 @@
 using System.Text.Json;
 using Confluent.Kafka;
-using FinanceTracker.Domain.Entities;
-using FinanceTracker.Domain.Enums;
 using FinanceTracker.Domain.Events;
 using FinanceTracker.Domain.Interfaces;
 using Microsoft.Extensions.Configuration;
@@ -29,7 +27,6 @@ public sealed class PaymentSourceSyncConsumer(
     private async Task ConsumeAsync(CancellationToken ct)
     {
         var ackTopic = configuration["Kafka:CreditCardSyncAckTopic"] ?? "finance.cards.sync-acknowledged";
-        var legacyTopic = configuration["Kafka:LegacyCreditCardImportTopic"] ?? "finance.cards.legacy-imported";
         var consumerConfig = new ConsumerConfig
         {
             BootstrapServers = configuration["Kafka:BootstrapServers"] ?? "localhost:9092",
@@ -39,7 +36,7 @@ public sealed class PaymentSourceSyncConsumer(
         };
 
         using var consumer = new ConsumerBuilder<Ignore, string>(consumerConfig).Build();
-        consumer.Subscribe([ackTopic, legacyTopic]);
+        consumer.Subscribe([ackTopic]);
 
         try
         {
@@ -111,29 +108,6 @@ public sealed class PaymentSourceSyncConsumer(
                 ack.Succeeded,
                 ack.Error,
                 ct);
-            return;
-        }
-
-        if (result.Topic == (configuration["Kafka:LegacyCreditCardImportTopic"] ?? "finance.cards.legacy-imported"))
-        {
-            var imported = JsonSerializer.Deserialize<LegacyCreditCardImportedEvent>(
-                result.Message.Value,
-                EventJsonOptions) ?? throw new JsonException("Legacy credit-card event was empty.");
-            var source = PaymentSource.Create(
-                imported.UserId,
-                PaymentSourceType.CreditCard,
-                imported.BankName,
-                null,
-                imported.Network,
-                imported.Alias,
-                imported.LastFourDigits,
-                imported.CreditLimit,
-                imported.ClosingDay,
-                imported.DueDay,
-                imported.CardId,
-                isSynchronized: true,
-                isActive: imported.IsActive);
-            await repository.ImportLegacyCreditCardAsync(source, ct);
             return;
         }
 

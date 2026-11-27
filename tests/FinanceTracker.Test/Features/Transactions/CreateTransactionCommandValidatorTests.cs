@@ -7,7 +7,7 @@ namespace FinanceTracker.Test.Features.Transactions;
 public class CreateTransactionCommandValidatorTests
 {
     [Fact]
-    public void Validate_AllowsExplicitPaymentSourceWithoutLegacyPaymentMethod()
+    public void Validate_AllowsExplicitPaymentSourceWithoutPaymentMethod()
     {
         var command = new CreateTransactionCommand(
             25m,

@@ -83,26 +83,4 @@ public sealed class PaymentSourceRepository(ApplicationDbContext context) : IPay
 
         await context.SaveChangesAsync(ct);
     }
-
-    public async Task ImportLegacyCreditCardAsync(PaymentSource source, CancellationToken ct)
-    {
-        var existing = await context.PaymentSources
-            .FirstOrDefaultAsync(candidate => candidate.Id == source.Id, ct);
-
-        if (existing is null)
-        {
-            context.PaymentSources.Add(source);
-        }
-        else if (existing.Type == PaymentSourceType.CreditCard && existing.UserId == source.UserId)
-        {
-            existing.MarkSynchronized();
-        }
-        else
-        {
-            throw new InvalidOperationException(
-                $"Payment source {source.Id} already exists with a different owner or type.");
-        }
-
-        await context.SaveChangesAsync(ct);
-    }
 }

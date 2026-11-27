@@ -10,5 +10,4 @@ public interface IPaymentSourceRepository
     Task<PaymentSource> AddAsync(PaymentSource source, CancellationToken ct);
     Task<PaymentSource> AddCreditCardWithOutboxAsync(PaymentSource source, OutboxMessage message, CancellationToken ct);
     Task MarkCreditCardSyncAsync(Guid eventId, Guid cardId, bool succeeded, string? error, CancellationToken ct);
-    Task ImportLegacyCreditCardAsync(PaymentSource source, CancellationToken ct);
 }
