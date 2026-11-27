@@ -20,6 +20,8 @@ import {
   DebitCard,
 } from '../../shared/models/payment-source.model';
 
+type AddSourceStep = 'closed' | 'choose' | 'credit-card' | 'debit-card' | 'bank-account';
+
 @Component({
   selector: 'app-credit-cards',
   standalone: true,
@@ -48,6 +50,7 @@ export class CreditCardsComponent implements OnInit {
   readonly isLoading = signal(true);
   readonly isSaving = signal(false);
   readonly errorMessage = signal<string | null>(null);
+  readonly addSourceStep = signal<AddSourceStep>('closed');
 
   readonly cardForm = new FormGroup({
     bankName: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
@@ -87,6 +90,18 @@ export class CreditCardsComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadCards();
+  }
+
+  toggleAddSource(): void {
+    this.addSourceStep.update((step) => (step === 'closed' ? 'choose' : 'closed'));
+  }
+
+  showAddSourceTypes(): void {
+    this.addSourceStep.set('choose');
+  }
+
+  selectAddSourceType(step: Exclude<AddSourceStep, 'closed' | 'choose'>): void {
+    this.addSourceStep.set(step);
   }
 
   loadCards(): void {
@@ -147,6 +162,7 @@ export class CreditCardsComponent implements OnInit {
         next: () => {
           this.loadCards();
           this.cardForm.reset({ network: 'Visa' });
+          this.addSourceStep.set('closed');
           this.snackBar.open('Credit card added successfully.', 'Close', { duration: 3000 });
         },
         error: (error) => {
@@ -178,6 +194,7 @@ export class CreditCardsComponent implements OnInit {
         next: () => {
           this.loadCards();
           this.debitCardForm.reset({ network: 'Visa' });
+          this.addSourceStep.set('closed');
           this.snackBar.open('Debit card added successfully.', 'Close', { duration: 3000 });
         },
         error: () =>
@@ -207,6 +224,7 @@ export class CreditCardsComponent implements OnInit {
         next: () => {
           this.loadCards();
           this.bankAccountForm.reset({ accountType: 'CHECKING' });
+          this.addSourceStep.set('closed');
           this.snackBar.open('Bank account added successfully.', 'Close', { duration: 3000 });
         },
         error: () =>

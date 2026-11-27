@@ -9,17 +9,29 @@
 }
 
 .page-header {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
   margin-bottom: 28px;
 }
 
 .page-header h1,
-.section-heading h2 {
+.section-heading h2,
+.add-source-heading h2 {
   margin: 0;
 }
 
 .page-header p {
-  color: #64748b;
+  color: #6b7280;
   margin: 8px 0 0;
+}
+
+.page-actions {
+  align-items: center;
+  display: flex;
+  flex-shrink: 0;
+  gap: 16px;
 }
 
 .section-heading {
@@ -29,45 +41,82 @@
   margin-bottom: 14px;
 }
 
-.cards-grid {
+.source-list {
   display: grid;
-  gap: 16px;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .cards-section + .cards-section {
   margin-top: 28px;
 }
 
-.add-source-grid {
-  display: grid;
-  gap: 20px;
-  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-  align-items: start;
+.payment-source-card,
+.source-form-card,
+.empty-card {
+  background-color: #fff;
+  border: 1px solid #e0e0e0;
+  border-radius: 20px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
 }
 
-.credit-card {
-  min-height: 180px;
+.card-details {
+  display: grid;
+  gap: 12px 24px;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
 }
 
 .card-detail {
   display: flex;
+  gap: 12px;
   justify-content: space-between;
-  margin-top: 18px;
 }
 
 .card-detail span,
 .statement-dates {
-  color: #64748b;
+  color: #6b7280;
 }
 
 .statement-dates {
-  font-size: 0.85rem;
+  font-size: 12px;
   margin-bottom: 0;
 }
 
-.add-card-section {
-  margin-top: 28px;
+.error-message {
+  color: #c62828;
+}
+
+.add-source-panel {
+  border-bottom: 1px solid #e0e0e0;
+  border-top: 1px solid #e0e0e0;
+  margin-bottom: 28px;
+  padding: 20px 0;
+}
+
+.add-source-heading {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.source-type-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.source-type-actions button {
+  min-height: 44px;
+}
+
+.add-source-grid {
+  display: block;
+}
+
+.source-form-card {
+  max-width: 680px;
 }
 
 .card-form {
@@ -91,16 +140,37 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.error-message {
-  color: #b91c1c;
-}
-
 @media (max-width: 700px) {
   .credit-cards-page {
     padding: 20px 16px;
   }
 
+  .page-header {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .page-actions {
+    justify-content: space-between;
+  }
+
+  .add-source-heading {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 480px) {
+  .page-actions button {
+    flex: 1;
+  }
+
   .day-fields {
     grid-template-columns: 1fr;
+  }
+
+  .add-source-heading {
+    flex-direction: column;
+    gap: 8px;
   }
 }
