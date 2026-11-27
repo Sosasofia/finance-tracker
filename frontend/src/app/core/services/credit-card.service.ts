@@ -4,10 +4,8 @@ import { Observable, switchMap, throwError } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../auth/auth.service';
-import {
-  CreateCreditCardRequest,
-  CreditCard,
-} from '../../shared/models/credit-card.model';
+import { CreateCreditCardRequest, CreditCard } from '../../shared/models/credit-card.model';
+import { PaymentSourceService } from './payment-source.service';
 
 @Injectable({
   providedIn: 'root',
@@ -15,6 +13,7 @@ import {
 export class CreditCardService {
   private readonly http = inject(HttpClient);
   private readonly authService = inject(AuthService);
+  private readonly paymentSourceService = inject(PaymentSourceService);
   private readonly apiUrl = `${environment.cardServiceUrl}/api/credit-cards`;
 
   getCards(): Observable<CreditCard[]> {
@@ -22,10 +21,7 @@ export class CreditCardService {
   }
 
   createCard(request: CreateCreditCardRequest): Observable<CreditCard> {
-    console.log('Creating card with request:', this.apiUrl, request);
-    return this.withUserId((headers) =>
-      this.http.post<CreditCard>(this.apiUrl, request, { headers })
-    );
+    return this.paymentSourceService.createCreditCard(request);
   }
 
   private withUserId<T>(request: (headers: HttpHeaders) => Observable<T>): Observable<T> {

@@ -1,8 +1,8 @@
 <div class="credit-cards-page">
   <header class="page-header">
     <div>
-      <h1>Credit cards</h1>
-      <p>Manage the cards available for your transactions.</p>
+      <h1>Payment sources</h1>
+      <p>Manage the cards and bank accounts available for your transactions.</p>
     </div>
   </header>
 
@@ -10,11 +10,11 @@
     <p class="error-message" role="alert">{{ errorMessage() }}</p>
   }
 
-  <section class="cards-section" aria-labelledby="your-cards-title">
+  <section class="cards-section" aria-labelledby="your-credit-cards-title">
     <div class="section-heading">
-      <h2 id="your-cards-title">Your cards</h2>
+      <h2 id="your-credit-cards-title">Credit cards</h2>
       @if (isLoading()) {
-        <mat-spinner diameter="24" aria-label="Loading credit cards"></mat-spinner>
+        <mat-spinner diameter="24" aria-label="Loading payment sources"></mat-spinner>
       }
     </div>
 
@@ -28,7 +28,9 @@
           <mat-card class="credit-card">
             <mat-card-header>
               <mat-card-title>{{ card.alias || card.bankName }}</mat-card-title>
-              <mat-card-subtitle>{{ card.network }} · **** {{ card.lastFourDigits }}</mat-card-subtitle>
+              <mat-card-subtitle
+                >{{ card.network }} · **** {{ card.lastFourDigits }}</mat-card-subtitle
+              >
             </mat-card-header>
             <mat-card-content>
               <div class="card-detail">
@@ -39,10 +41,19 @@
                 <span>Current statement</span>
                 <strong>{{ card.currentStatement?.totalAmount ?? 0 | number: '1.2-2' }}</strong>
               </div>
+              @if (card.syncStatus && card.syncStatus !== 'NotRequired') {
+                <div class="card-detail">
+                  <span>Statement sync</span>
+                  <strong>{{ card.syncStatus }}</strong>
+                </div>
+                @if (card.syncError) {
+                  <p class="error-message" role="status">{{ card.syncError }}</p>
+                }
+              }
               @if (card.currentStatement) {
                 <p class="statement-dates">
-                  Closes {{ card.currentStatement.closingDate | date: 'mediumDate' }} ·
-                  Due {{ card.currentStatement.dueDate | date: 'mediumDate' }}
+                  Closes {{ card.currentStatement.closingDate | date: 'mediumDate' }} · Due
+                  {{ card.currentStatement.dueDate | date: 'mediumDate' }}
                 </p>
               }
             </mat-card-content>
@@ -52,69 +63,213 @@
     }
   </section>
 
-  <section class="add-card-section" aria-labelledby="add-card-title">
-    <mat-card>
-      <mat-card-header>
-        <mat-card-title id="add-card-title">Add a credit card</mat-card-title>
-        <mat-card-subtitle>Only the last four digits are stored.</mat-card-subtitle>
-      </mat-card-header>
-      <mat-card-content>
-        <form [formGroup]="cardForm" (ngSubmit)="onSubmit()" class="card-form">
-          <mat-form-field appearance="outline">
-            <mat-label>Bank</mat-label>
-            <input matInput formControlName="bankName" />
-            @if (cardForm.controls.bankName.hasError('required')) {
-              <mat-error>Bank is required.</mat-error>
+  <section class="cards-section" aria-labelledby="your-debit-cards-title">
+    <div class="section-heading">
+      <h2 id="your-debit-cards-title">Debit cards</h2>
+    </div>
+    @if (!isLoading() && debitCards().length === 0) {
+      <mat-card class="empty-card">
+        <mat-card-content>No debit cards have been added yet.</mat-card-content>
+      </mat-card>
+    } @else {
+      <div class="cards-grid">
+        @for (card of debitCards(); track card.id) {
+          <mat-card class="credit-card">
+            <mat-card-header>
+              <mat-card-title>{{ card.alias || card.bankName }}</mat-card-title>
+              <mat-card-subtitle
+                >{{ card.network }} · **** {{ card.lastFourDigits }}</mat-card-subtitle
+              >
+            </mat-card-header>
+            <mat-card-content>{{ card.bankName }}</mat-card-content>
+          </mat-card>
+        }
+      </div>
+    }
+  </section>
+
+  <section class="cards-section" aria-labelledby="your-bank-accounts-title">
+    <div class="section-heading">
+      <h2 id="your-bank-accounts-title">Bank accounts</h2>
+    </div>
+    @if (!isLoading() && bankAccounts().length === 0) {
+      <mat-card class="empty-card">
+        <mat-card-content>No bank accounts have been added yet.</mat-card-content>
+      </mat-card>
+    } @else {
+      <div class="cards-grid">
+        @for (account of bankAccounts(); track account.id) {
+          <mat-card class="credit-card">
+            <mat-card-header>
+              <mat-card-title>{{ account.alias || account.bankName }}</mat-card-title>
+              <mat-card-subtitle
+                >{{ account.bankName }} · {{ account.accountType }}</mat-card-subtitle
+              >
+            </mat-card-header>
+            @if (account.lastFourDigits) {
+              <mat-card-content>Account ending in {{ account.lastFourDigits }}</mat-card-content>
             }
-          </mat-form-field>
+          </mat-card>
+        }
+      </div>
+    }
+  </section>
 
-          <mat-form-field appearance="outline">
-            <mat-label>Network</mat-label>
-            <mat-select formControlName="network">
-              <mat-option value="Visa">Visa</mat-option>
-              <mat-option value="Mastercard">Mastercard</mat-option>
-              <mat-option value="American Express">American Express</mat-option>
-              <mat-option value="Other">Other</mat-option>
-            </mat-select>
-          </mat-form-field>
-
-          <mat-form-field appearance="outline">
-            <mat-label>Alias (optional)</mat-label>
-            <input matInput formControlName="alias" placeholder="My Santander card" />
-          </mat-form-field>
-
-          <mat-form-field appearance="outline">
-            <mat-label>Last four digits</mat-label>
-            <input matInput type="text" formControlName="lastFourDigits" maxlength="4">
-            @if (cardForm.controls.lastFourDigits.invalid && cardForm.controls.lastFourDigits.touched) {
-              <mat-error>Enter exactly four digits.</mat-error>
-            }
-          </mat-form-field>
-
-          <mat-form-field appearance="outline">
-            <mat-label>Credit limit</mat-label>
-            <input matInput type="number" formControlName="creditLimit" min="0.01" />
-            @if (cardForm.controls.creditLimit.invalid && cardForm.controls.creditLimit.touched) {
-              <mat-error>Enter a credit limit greater than zero.</mat-error>
-            }
-          </mat-form-field>
-
-          <div class="day-fields">
+  <section class="add-card-section" aria-labelledby="add-payment-source-title">
+    <div class="add-source-grid">
+      <mat-card>
+        <mat-card-header>
+          <mat-card-title id="add-payment-source-title">Add a credit card</mat-card-title>
+          <mat-card-subtitle>Only the last four digits are stored.</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+          <form [formGroup]="cardForm" (ngSubmit)="onSubmit()" class="card-form">
             <mat-form-field appearance="outline">
-              <mat-label>Closing day (optional)</mat-label>
-              <input matInput type="number" formControlName="closingDay" min="1" max="31" />
+              <mat-label>Bank</mat-label>
+              <input matInput formControlName="bankName" />
             </mat-form-field>
             <mat-form-field appearance="outline">
-              <mat-label>Due day (optional)</mat-label>
-              <input matInput type="number" formControlName="dueDay" min="1" max="31" />
+              <mat-label>Network</mat-label>
+              <mat-select formControlName="network">
+                <mat-option value="Visa">Visa</mat-option>
+                <mat-option value="Mastercard">Mastercard</mat-option>
+                <mat-option value="American Express">American Express</mat-option>
+                <mat-option value="Other">Other</mat-option>
+              </mat-select>
             </mat-form-field>
-          </div>
+            <mat-form-field appearance="outline">
+              <mat-label>Alias (optional)</mat-label>
+              <input matInput formControlName="alias" placeholder="My Santander card" />
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Last four digits</mat-label>
+              <input matInput type="text" formControlName="lastFourDigits" maxlength="4" />
+              @if (
+                cardForm.controls.lastFourDigits.invalid && cardForm.controls.lastFourDigits.touched
+              ) {
+                <mat-error>Enter exactly four digits.</mat-error>
+              }
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Credit limit</mat-label>
+              <input matInput type="number" formControlName="creditLimit" min="0.01" />
+              @if (cardForm.controls.creditLimit.invalid && cardForm.controls.creditLimit.touched) {
+                <mat-error>Enter a credit limit greater than zero.</mat-error>
+              }
+            </mat-form-field>
+            <div class="day-fields">
+              <mat-form-field appearance="outline">
+                <mat-label>Closing day (optional)</mat-label>
+                <input matInput type="number" formControlName="closingDay" min="1" max="31" />
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Due day (optional)</mat-label>
+                <input matInput type="number" formControlName="dueDay" min="1" max="31" />
+              </mat-form-field>
+            </div>
+            <button
+              mat-flat-button
+              color="primary"
+              type="submit"
+              [disabled]="cardForm.invalid || isSaving()"
+            >
+              {{ isSaving() ? 'Adding…' : 'Add credit card' }}
+            </button>
+          </form>
+        </mat-card-content>
+      </mat-card>
 
-          <button mat-flat-button color="primary" type="submit" [disabled]="cardForm.invalid || isSaving()">
-            {{ isSaving() ? 'Adding…' : 'Add credit card' }}
-          </button>
-        </form>
-      </mat-card-content>
-    </mat-card>
+      <mat-card>
+        <mat-card-header>
+          <mat-card-title>Add a debit card</mat-card-title>
+          <mat-card-subtitle>Only the last four digits are stored.</mat-card-subtitle>
+        </mat-card-header>
+        <mat-card-content>
+          <form [formGroup]="debitCardForm" (ngSubmit)="onDebitCardSubmit()" class="card-form">
+            <mat-form-field appearance="outline">
+              <mat-label>Bank</mat-label>
+              <input matInput formControlName="bankName" />
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Network</mat-label>
+              <mat-select formControlName="network">
+                <mat-option value="Visa">Visa</mat-option>
+                <mat-option value="Mastercard">Mastercard</mat-option>
+                <mat-option value="Other">Other</mat-option>
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Alias (optional)</mat-label>
+              <input matInput formControlName="alias" placeholder="Daily debit card" />
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Last four digits</mat-label>
+              <input matInput type="text" formControlName="lastFourDigits" maxlength="4" />
+              @if (
+                debitCardForm.controls.lastFourDigits.invalid &&
+                debitCardForm.controls.lastFourDigits.touched
+              ) {
+                <mat-error>Enter exactly four digits.</mat-error>
+              }
+            </mat-form-field>
+            <button
+              mat-flat-button
+              color="primary"
+              type="submit"
+              [disabled]="debitCardForm.invalid || isSaving()"
+            >
+              {{ isSaving() ? 'Adding…' : 'Add debit card' }}
+            </button>
+          </form>
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card>
+        <mat-card-header>
+          <mat-card-title>Add a bank account</mat-card-title>
+          <mat-card-subtitle
+            >For transfers; only the last four digits are stored.</mat-card-subtitle
+          >
+        </mat-card-header>
+        <mat-card-content>
+          <form [formGroup]="bankAccountForm" (ngSubmit)="onBankAccountSubmit()" class="card-form">
+            <mat-form-field appearance="outline">
+              <mat-label>Bank</mat-label>
+              <input matInput formControlName="bankName" />
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Account type</mat-label>
+              <mat-select formControlName="accountType">
+                <mat-option value="CHECKING">Checking</mat-option>
+                <mat-option value="SAVINGS">Savings</mat-option>
+                <mat-option value="OTHER">Other</mat-option>
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Alias (optional)</mat-label>
+              <input matInput formControlName="alias" placeholder="Rent account" />
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Last four digits (optional)</mat-label>
+              <input matInput type="text" formControlName="lastFourDigits" maxlength="4" />
+              @if (
+                bankAccountForm.controls.lastFourDigits.invalid &&
+                bankAccountForm.controls.lastFourDigits.touched
+              ) {
+                <mat-error>Enter exactly four digits.</mat-error>
+              }
+            </mat-form-field>
+            <button
+              mat-flat-button
+              color="primary"
+              type="submit"
+              [disabled]="bankAccountForm.invalid || isSaving()"
+            >
+              {{ isSaving() ? 'Adding…' : 'Add bank account' }}
+            </button>
+          </form>
+        </mat-card-content>
+      </mat-card>
+    </div>
   </section>
 </div>

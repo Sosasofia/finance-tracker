@@ -5,7 +5,12 @@ export interface CreditCard {
   alias?: string;
   lastFourDigits: string;
   creditLimit: number;
-  isActive: boolean;
+  active?: boolean;
+  isActive?: boolean;
+  syncStatus?: 'NotRequired' | 'Pending' | 'Synced' | 'Failed';
+  syncError?: string | null;
+  closingDay?: number;
+  dueDay?: number;
   currentStatement?: {
     totalAmount: number;
     minimumPayment: number;

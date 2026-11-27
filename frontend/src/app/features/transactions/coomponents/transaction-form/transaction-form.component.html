@@ -88,29 +88,127 @@
       }
     </mat-form-field>
 
-    <mat-form-field
-      appearance="outline"
-      subscriptSizing="dynamic"
-      [class.ai-populated]="paymentMethodConfidence() !== null"
-      [class.ai-missing]="scannedData() && !transactionForm.get('paymentMethodId')?.value"
-    >
-      <mat-label>Payment Method</mat-label>
-      <mat-select formControlName="paymentMethodId">
-        @for (method of paymentMethods(); track method) {
-          <mat-option [value]="method.id">{{ method.name }} - {{ method.type }}</mat-option>
+    <section class="payment-section full-width" aria-labelledby="payment-section-title">
+      <div class="section-heading">
+        <h3 id="payment-section-title">Payment</h3>
+        <p>Choose how this transaction was paid.</p>
+      </div>
+
+      <div class="payment-grid">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Payment type</mat-label>
+          <mat-select formControlName="paymentSourceType">
+            <mat-option [value]="PaymentSourceType.Cash">Cash</mat-option>
+            <mat-option [value]="PaymentSourceType.Debit">Debit</mat-option>
+            @if (isExpense) {
+              <mat-option [value]="PaymentSourceType.CreditCard">Credit Card</mat-option>
+            }
+            <mat-option [value]="PaymentSourceType.Transfer">Transfer</mat-option>
+          </mat-select>
+          @if (paymentMethodConfidence() !== null && paymentMethodConfidence()! < 0.85) {
+            <mat-icon matIconSuffix class="ai-sparkle-icon">auto_awesome</mat-icon>
+          }
+          @if (suggestedPaymentText()) {
+            <mat-hint class="ai-suggestion-text">
+              <strong>AI spotted:</strong> {{ suggestedPaymentText() }}
+            </mat-hint>
+          }
+        </mat-form-field>
+
+        @if (selectedCreditCard) {
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Credit card</mat-label>
+            <mat-select formControlName="creditCardId">
+              @for (card of creditCards(); track card.id) {
+                <mat-option
+                  [value]="card.id"
+                  [disabled]="card.syncStatus !== undefined && card.syncStatus !== 'Synced'"
+                >
+                  {{ card.alias || card.bankName }} (**** {{ card.lastFourDigits }})
+                </mat-option>
+              }
+            </mat-select>
+            @if (creditCards().length > 0 && !hasSynchronizedCreditCards) {
+              <mat-hint>Cards must sync with statements before they can be used.</mat-hint>
+            }
+            @if (creditCards().length === 0) {
+              <mat-hint
+                >No active credit cards. Add one in
+                <a routerLink="/payment-sources">Payment Sources</a>.</mat-hint
+              >
+            }
+          </mat-form-field>
+
+          <div [formGroup]="installmentGroup" class="form-grid nested-grid">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Installments</mat-label>
+              <input matInput type="number" formControlName="number" />
+            </mat-form-field>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Interest</mat-label>
+              <input matInput type="number" formControlName="interest" />
+            </mat-form-field>
+          </div>
         }
-      </mat-select>
 
-      @if (paymentMethodConfidence() !== null && paymentMethodConfidence()! < 0.85) {
-        <mat-icon matIconSuffix class="ai-sparkle-icon">auto_awesome</mat-icon>
+        @if (selectedDebitCard && debitCards().length > 0) {
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Debit card</mat-label>
+            <mat-select formControlName="paymentSourceId">
+              @for (card of debitCards(); track card.id) {
+                <mat-option [value]="card.id">
+                  {{ card.alias || card.bankName }} ({{ card.network }} ····
+                  {{ card.lastFourDigits }})
+                </mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
+
+        @if (selectedBankTransfer && bankAccounts().length > 0) {
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Transfer from account</mat-label>
+            <mat-select formControlName="paymentSourceId">
+              @for (account of bankAccounts(); track account.id) {
+                <mat-option [value]="account.id">
+                  {{ account.alias || account.bankName }} · {{ account.accountType }}
+                  @if (account.lastFourDigits) {
+                    (···· {{ account.lastFourDigits }})
+                  }
+                </mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
+
+        @if (showGenericPaymentMethodFallback && fallbackPaymentMethodOptions.length > 0) {
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Existing payment method (fallback)</mat-label>
+            <mat-select formControlName="paymentMethodId">
+              @for (method of fallbackPaymentMethodOptions; track method.id) {
+                <mat-option [value]="method.id">{{ method.name }} - {{ method.type }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
+      </div>
+
+      @if (paymentSourceEmpty) {
+        <div class="payment-empty-state">
+          <span>
+            No {{ selectedDebitCard ? 'debit cards' : 'bank accounts' }} configured. You can use a
+            saved payment method{{ fallbackPaymentMethodOptions.length > 0 ? ' below' : '' }} or
+            <a routerLink="/payment-sources">add a payment source</a>.
+          </span>
+        </div>
       }
 
-      @if (!transactionForm.get('paymentMethodId')?.value && suggestedPaymentText()) {
-        <mat-hint class="ai-suggestion-text">
-          <strong>AI spotted:</strong> {{ suggestedPaymentText() }}
-        </mat-hint>
+      @if (selectedCash && fallbackPaymentMethodOptions.length === 0) {
+        <p class="payment-hint">
+          No saved cash methods are configured; Cash can still be selected.
+        </p>
       }
-    </mat-form-field>
+    </section>
 
     <mat-form-field
       appearance="outline"
@@ -167,41 +265,6 @@
     </mat-form-field>
 
     @if (isExpense) {
-      <div
-        class="conditional-card"
-        [class.active-card]="transactionForm.get('isCreditCardPurchase')?.value"
-      >
-        <mat-checkbox formControlName="isCreditCardPurchase" color="primary"
-          >Credit Card Purchase</mat-checkbox
-        >
-
-        @if (transactionForm.get('isCreditCardPurchase')?.value) {
-            <mat-form-field appearance="outline" subscriptSizing="dynamic">
-              <mat-label>Credit card</mat-label>
-              <mat-select formControlName="creditCardId">
-                @for (card of creditCards(); track card.id) {
-                  <mat-option [value]="card.id">
-                    {{ card.alias || card.bankName }} (**** {{ card.lastFourDigits }})
-                  </mat-option>
-                }
-              </mat-select>
-              @if (creditCards().length === 0) {
-                <mat-hint>No active credit cards available.</mat-hint>
-              }
-            </mat-form-field>
-            <div [formGroup]="installmentGroup" class="form-grid nested-grid">
-            <mat-form-field appearance="outline" subscriptSizing="dynamic">
-              <mat-label>Installments</mat-label>
-              <input matInput type="number" formControlName="number" />
-            </mat-form-field>
-            <mat-form-field appearance="outline" subscriptSizing="dynamic">
-              <mat-label>Interest</mat-label>
-              <input matInput type="number" formControlName="interest" />
-            </mat-form-field>
-          </div>
-        }
-      </div>
-
       <div
         class="conditional-card"
         [class.active-card]="transactionForm.get('isReimbursement')?.value"

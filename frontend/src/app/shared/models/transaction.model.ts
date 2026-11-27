@@ -12,6 +12,13 @@ export enum TransactionType {
   Expense = 'Expense',
 }
 
+export enum PaymentSourceType {
+  Cash = 'Cash',
+  Debit = 'Debit',
+  CreditCard = 'CreditCard',
+  Transfer = 'Transfer',
+}
+
 export interface Transaction {
   id?: string;
   amount: number;
@@ -23,8 +30,10 @@ export interface Transaction {
   type: TransactionType;
   isCreditCardPurchase: boolean;
   categoryId: string;
-  paymentMethodId: string;
-  creditCardId?: string;
+  paymentMethodId?: string | null;
+  paymentSourceType?: PaymentSourceType | null;
+  paymentSourceId?: string | null;
+  creditCardId?: string | null;
   userId: string;
   isReimbursement: boolean;
   installments?: Installment[];

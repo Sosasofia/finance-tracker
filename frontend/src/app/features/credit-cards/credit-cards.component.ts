@@ -8,13 +8,17 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { finalize } from 'rxjs';
+import { catchError, finalize, forkJoin, of } from 'rxjs';
 
 import { CreditCardService } from '../../core/services/credit-card.service';
+import { PaymentSourceService } from '../../core/services/payment-source.service';
+import { CreateCreditCardRequest, CreditCard } from '../../shared/models/credit-card.model';
 import {
-  CreateCreditCardRequest,
-  CreditCard,
-} from '../../shared/models/credit-card.model';
+  BankAccount,
+  CreateBankAccountRequest,
+  CreateDebitCardRequest,
+  DebitCard,
+} from '../../shared/models/payment-source.model';
 
 @Component({
   selector: 'app-credit-cards',
@@ -35,9 +39,12 @@ import {
 })
 export class CreditCardsComponent implements OnInit {
   private readonly creditCardService = inject(CreditCardService);
+  private readonly paymentSourceService = inject(PaymentSourceService);
   private readonly snackBar = inject(MatSnackBar);
 
   readonly cards = signal<CreditCard[]>([]);
+  readonly debitCards = signal<DebitCard[]>([]);
+  readonly bankAccounts = signal<BankAccount[]>([]);
   readonly isLoading = signal(true);
   readonly isSaving = signal(false);
   readonly errorMessage = signal<string | null>(null);
@@ -50,12 +57,32 @@ export class CreditCardsComponent implements OnInit {
       nonNullable: true,
       validators: [Validators.required, Validators.pattern(/^\d{4}$/)],
     }),
-    creditLimit: new FormControl<number | null>(null, [
-      Validators.required,
-      Validators.min(0.01),
-    ]),
+    creditLimit: new FormControl<number | null>(null, [Validators.required, Validators.min(0.01)]),
     closingDay: new FormControl<number | null>(null, [Validators.min(1), Validators.max(31)]),
     dueDay: new FormControl<number | null>(null, [Validators.min(1), Validators.max(31)]),
+  });
+
+  readonly debitCardForm = new FormGroup({
+    bankName: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    network: new FormControl('Visa', { nonNullable: true, validators: [Validators.required] }),
+    alias: new FormControl('', { nonNullable: true }),
+    lastFourDigits: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.pattern(/^\d{4}$/)],
+    }),
+  });
+
+  readonly bankAccountForm = new FormGroup({
+    bankName: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    accountType: new FormControl('CHECKING', {
+      nonNullable: true,
+      validators: [Validators.required],
+    }),
+    alias: new FormControl('', { nonNullable: true }),
+    lastFourDigits: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.pattern(/^\d{4}$/)],
+    }),
   });
 
   ngOnInit(): void {
@@ -65,20 +92,39 @@ export class CreditCardsComponent implements OnInit {
   loadCards(): void {
     this.isLoading.set(true);
     this.errorMessage.set(null);
-    this.creditCardService
-      .getCards()
+    forkJoin({
+      creditCards: this.paymentSourceService.getCreditCards(),
+      statementCards: this.creditCardService.getCards().pipe(
+        catchError((error) => {
+          console.warn('Unable to load card-service statement details.', error);
+          return of([]);
+        })
+      ),
+      debitCards: this.paymentSourceService.getDebitCards(),
+      bankAccounts: this.paymentSourceService.getBankAccounts(),
+    })
       .pipe(finalize(() => this.isLoading.set(false)))
       .subscribe({
-        next: (cards) => this.cards.set(cards),
-        error: () => this.errorMessage.set('Unable to load your credit cards.'),
+        next: ({ creditCards, statementCards, debitCards, bankAccounts }) => {
+          const statementsByCardId = new Map(
+            statementCards.map((card) => [card.id, card.currentStatement])
+          );
+          this.cards.set(
+            creditCards.map((card) => ({
+              ...card,
+              currentStatement: statementsByCardId.get(card.id),
+            }))
+          );
+          this.debitCards.set(debitCards);
+          this.bankAccounts.set(bankAccounts);
+        },
+        error: () => this.errorMessage.set('Unable to load your payment sources.'),
       });
   }
 
   onSubmit(): void {
-       console.log('Submitting form:');
     if (this.cardForm.invalid || this.isSaving()) {
       this.cardForm.markAllAsTouched();
-   
       return;
     }
 
@@ -94,20 +140,77 @@ export class CreditCardsComponent implements OnInit {
     };
 
     this.isSaving.set(true);
-    this.creditCardService
-      .createCard(request)
+    this.paymentSourceService
+      .createCreditCard(request)
       .pipe(finalize(() => this.isSaving.set(false)))
       .subscribe({
-        next: (response) => {
-          console.log('Credit card created successfully:', response);
+        next: () => {
           this.loadCards();
           this.cardForm.reset({ network: 'Visa' });
           this.snackBar.open('Credit card added successfully.', 'Close', { duration: 3000 });
         },
         error: (error) => {
           console.error('Error creating credit card:', error);
-          this.snackBar.open('Unable to add the credit card.', 'Close', { duration: 4000 })
-        }
+          this.snackBar.open('Unable to add the credit card.', 'Close', { duration: 4000 });
+        },
+      });
+  }
+
+  onDebitCardSubmit(): void {
+    if (this.debitCardForm.invalid || this.isSaving()) {
+      this.debitCardForm.markAllAsTouched();
+      return;
+    }
+
+    const value = this.debitCardForm.getRawValue();
+    const request: CreateDebitCardRequest = {
+      bankName: value.bankName,
+      network: value.network,
+      alias: value.alias || undefined,
+      lastFourDigits: value.lastFourDigits,
+    };
+
+    this.isSaving.set(true);
+    this.paymentSourceService
+      .createDebitCard(request)
+      .pipe(finalize(() => this.isSaving.set(false)))
+      .subscribe({
+        next: () => {
+          this.loadCards();
+          this.debitCardForm.reset({ network: 'Visa' });
+          this.snackBar.open('Debit card added successfully.', 'Close', { duration: 3000 });
+        },
+        error: () =>
+          this.snackBar.open('Unable to add the debit card.', 'Close', { duration: 4000 }),
+      });
+  }
+
+  onBankAccountSubmit(): void {
+    if (this.bankAccountForm.invalid || this.isSaving()) {
+      this.bankAccountForm.markAllAsTouched();
+      return;
+    }
+
+    const value = this.bankAccountForm.getRawValue();
+    const request: CreateBankAccountRequest = {
+      bankName: value.bankName,
+      accountType: value.accountType,
+      alias: value.alias || undefined,
+      lastFourDigits: value.lastFourDigits || undefined,
+    };
+
+    this.isSaving.set(true);
+    this.paymentSourceService
+      .createBankAccount(request)
+      .pipe(finalize(() => this.isSaving.set(false)))
+      .subscribe({
+        next: () => {
+          this.loadCards();
+          this.bankAccountForm.reset({ accountType: 'CHECKING' });
+          this.snackBar.open('Bank account added successfully.', 'Close', { duration: 3000 });
+        },
+        error: () =>
+          this.snackBar.open('Unable to add the bank account.', 'Close', { duration: 4000 }),
       });
   }
 }
