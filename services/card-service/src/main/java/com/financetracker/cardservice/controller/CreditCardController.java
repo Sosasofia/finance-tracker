@@ -1,13 +1,9 @@
 package com.financetracker.cardservice.controller;
 
-import com.financetracker.cardservice.domain.CreditCard;
-import com.financetracker.cardservice.dto.CreateCardRequest;
 import com.financetracker.cardservice.dto.CreditCardResponse;
 import com.financetracker.cardservice.dto.UpcomingDeadlineResponse;
 import com.financetracker.cardservice.dto.UpdateStatementRequest;
 import com.financetracker.cardservice.service.CardService;
-import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -24,13 +20,6 @@ public class CreditCardController {
 
     public CreditCardController(CardService cardService) {
         this.cardService = cardService;
-    }
-
-    @PostMapping
-    public ResponseEntity<CreditCard> createCard(
-            @RequestHeader(value = "X-User-Id", defaultValue = "00000000-0000-0000-0000-000000000001") UUID userId,
-            @Valid @RequestBody CreateCardRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(cardService.createCard(request, userId));
     }
 
     @GetMapping

@@ -11,6 +11,7 @@ import java.util.UUID;
 @Repository
 public interface CreditCardRepository extends JpaRepository<CreditCard, UUID> {
     List<CreditCard> findByUserIdAndActiveTrue(UUID userId);
+    List<CreditCard> findByActiveTrue();
     Optional<CreditCard> findByIdAndUserId(UUID id, UUID userId);
     Optional<CreditCard> findFirstByUserIdAndActiveTrue(UUID userId);
 }

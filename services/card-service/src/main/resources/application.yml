@@ -32,6 +32,8 @@ topics:
   transaction-created: finance.transactions.created
   transaction-deleted: finance.transactions.deleted
   card-alerts: finance.cards.alerts
+  credit-card-sync-requested: finance.cards.sync-requested
+  credit-card-sync-acknowledged: finance.cards.sync-acknowledged
 
 logging:
   level:

@@ -65,6 +65,34 @@ public class CreditCard {
         this.createdAt = Instant.now();
     }
 
+    public CreditCard(UUID id, UUID userId, String bankName, String network, String alias,
+                      String lastFourDigits, BigDecimal creditLimit, Integer closingDay, Integer dueDay) {
+        this.id = id;
+        this.userId = userId;
+        this.bankName = bankName;
+        this.network = network;
+        this.alias = alias;
+        this.lastFourDigits = lastFourDigits;
+        this.creditLimit = creditLimit != null ? creditLimit : BigDecimal.ZERO;
+        this.closingDay = closingDay;
+        this.dueDay = dueDay;
+        this.active = true;
+        this.createdAt = Instant.now();
+    }
+
+    public void updateFromCanonical(String bankName, String network, String alias,
+                                    String lastFourDigits, BigDecimal creditLimit,
+                                    Integer closingDay, Integer dueDay) {
+        this.bankName = bankName;
+        this.network = network;
+        this.alias = alias;
+        this.lastFourDigits = lastFourDigits;
+        this.creditLimit = creditLimit != null ? creditLimit : BigDecimal.ZERO;
+        this.closingDay = closingDay;
+        this.dueDay = dueDay;
+        this.active = true;
+    }
+
     // Getters y Setters
     public UUID getId() { return id; }
     public UUID getUserId() { return userId; }

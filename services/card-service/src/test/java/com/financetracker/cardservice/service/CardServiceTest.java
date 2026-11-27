@@ -56,53 +56,50 @@ class CardServiceTest {
         userId = UUID.randomUUID();
         cardId = UUID.randomUUID();
         sampleCard = new CreditCard(
-                userId, "Santander", "Visa", "Mi Visa", "1234",
+                cardId, userId, "Santander", "Visa", "Mi Visa", "1234",
                 BigDecimal.valueOf(100000), 20, 5
         );
     }
 
     @Test
-    @DisplayName("createCard debe guardar la tarjeta y su primer resumen con fechas calculadas")
-    void shouldCreateCardAndInitialStatement() {
-        // Arrange
-        UUID userId = UUID.randomUUID();
-        CreateCardRequest request = new CreateCardRequest(
-                "Supervielle",
-                "Visa",
-                "Mi Supervielle",
-                "0444",
-                new BigDecimal("1200000"),
-                10,
-                20
+    @DisplayName("mirrorCanonicalCard keeps the main database ID and creates an initial statement")
+    void shouldMirrorCanonicalCardWithSameIdAndInitialStatement() {
+        UUID canonicalCardId = UUID.randomUUID();
+        CreditCardMirrorRequestedEvent event = new CreditCardMirrorRequestedEvent(
+                UUID.randomUUID(), Instant.now(), "finance.cards.sync-requested", canonicalCardId, userId,
+                "Supervielle", "Visa", "Mi Supervielle", "0444",
+                new BigDecimal("1200000"), 10, 20
         );
+        when(creditCardRepository.findById(canonicalCardId)).thenReturn(Optional.empty());
+        when(creditCardRepository.save(any(CreditCard.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
 
-        CreditCard expectedCard = new CreditCard(
-                userId,
-                request.bankName(),
-                request.network(),
-                request.alias(),
-                request.lastFourDigits(),
-                request.creditLimit(),
-                request.closingDay(),
-                request.dueDay()
-        );
+        CreditCard result = cardService.mirrorCanonicalCard(event);
 
-        when(creditCardRepository.save(any(CreditCard.class))).thenReturn(expectedCard);
-
-        // Act
-        CreditCard result = cardService.createCard(request, userId);
-
-        // Assert
-        assertNotNull(result);
+        assertEquals(canonicalCardId, result.getId());
         assertEquals("Supervielle", result.getBankName());
-        assertEquals("Visa", result.getNetwork());
-        assertEquals("0444", result.getLastFourDigits());
-        assertEquals(new BigDecimal("1200000"), result.getCreditLimit());
         assertEquals(userId, result.getUserId());
+        verify(creditCardRepository).save(any(CreditCard.class));
+        verify(creditCardStatementRepository).save(any(CreditCardStatement.class));
+    }
 
-        verify(creditCardRepository, times(1)).save(any(CreditCard.class));
+    @Test
+    @DisplayName("mirrorCanonicalCard updates an existing card without creating a duplicate statement")
+    void shouldUpdateExistingMirrorIdempotently() {
+        CreditCardMirrorRequestedEvent event = new CreditCardMirrorRequestedEvent(
+                UUID.randomUUID(), Instant.now(), "finance.cards.sync-requested", cardId, userId,
+                "Updated bank", "Mastercard", "Updated alias", "4321",
+                BigDecimal.valueOf(500000), 15, 25
+        );
+        when(creditCardRepository.findById(cardId)).thenReturn(Optional.of(sampleCard));
+        when(creditCardRepository.save(sampleCard)).thenReturn(sampleCard);
 
-        verify(creditCardStatementRepository, times(1)).save(any(CreditCardStatement.class));
+        CreditCard result = cardService.mirrorCanonicalCard(event);
+
+        assertEquals("Updated bank", result.getBankName());
+        assertEquals("4321", result.getLastFourDigits());
+        verify(creditCardRepository).save(sampleCard);
+        verify(creditCardStatementRepository, never()).save(any(CreditCardStatement.class));
     }
 
     @Test
@@ -265,15 +262,18 @@ class CardServiceTest {
 
 
     @Test
-    @DisplayName("createCard debe usar fechas por defecto si closingDay y dueDay son null")
-    void shouldCreateCardWithDefaultDatesWhenDaysAreNull() {
-        CreateCardRequest request = new CreateCardRequest(
+    @DisplayName("mirrorCanonicalCard uses default statement dates when card days are omitted")
+    void shouldMirrorCardWithDefaultDatesWhenDaysAreNull() {
+        UUID canonicalCardId = UUID.randomUUID();
+        CreditCardMirrorRequestedEvent event = new CreditCardMirrorRequestedEvent(
+                UUID.randomUUID(), Instant.now(), "finance.cards.sync-requested", canonicalCardId, userId,
                 "Galicia", "Mastercard", "Mi Master", "5678",
                 new BigDecimal("500000"), null, null
         );
-        when(creditCardRepository.save(any(CreditCard.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(creditCardRepository.findById(canonicalCardId)).thenReturn(Optional.empty());
+        when(creditCardRepository.save(any(CreditCard.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        cardService.createCard(request, userId);
+        cardService.mirrorCanonicalCard(event);
 
         LocalDate expectedClosing = LocalDate.now().plusDays(20);
         LocalDate expectedDue = expectedClosing.plusDays(15);

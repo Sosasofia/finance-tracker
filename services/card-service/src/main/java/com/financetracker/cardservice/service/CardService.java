@@ -42,28 +42,47 @@ public class CardService {
     }
 
     @Transactional
-    public CreditCard createCard(CreateCardRequest req, UUID userId) {
-        CreditCard card = new CreditCard(
-                userId,
-                req.bankName(),
-                req.network(),
-                req.alias(),
-                req.lastFourDigits(),
-                req.creditLimit(),
-                req.closingDay(),
-                req.dueDay()
-        );
+    public CreditCard mirrorCanonicalCard(CreditCardMirrorRequestedEvent event) {
+        CreditCard card = cardRepository.findById(event.cardId()).orElse(null);
+        boolean isNew = card == null;
+
+        if (isNew) {
+            card = new CreditCard(
+                    event.cardId(),
+                    event.userId(),
+                    event.bankName(),
+                    event.network(),
+                    event.alias(),
+                    event.lastFourDigits(),
+                    event.creditLimit(),
+                    event.closingDay(),
+                    event.dueDay());
+        } else {
+            if (!card.getUserId().equals(event.userId())) {
+                throw new IllegalStateException("Card ID is already associated with a different user.");
+            }
+            card.updateFromCanonical(
+                    event.bankName(),
+                    event.network(),
+                    event.alias(),
+                    event.lastFourDigits(),
+                    event.creditLimit(),
+                    event.closingDay(),
+                    event.dueDay());
+        }
+
         CreditCard saved = cardRepository.save(card);
+        if (isNew) {
+            LocalDate now = LocalDate.now();
+            LocalDate closing = event.closingDay() != null
+                    ? now.withDayOfMonth(Math.min(event.closingDay(), now.lengthOfMonth()))
+                    : now.plusDays(20);
+            LocalDate due = event.dueDay() != null
+                    ? now.plusMonths(1).withDayOfMonth(Math.min(event.dueDay(), now.plusMonths(1).lengthOfMonth()))
+                    : closing.plusDays(15);
+            statementRepository.save(new CreditCardStatement(saved, now.getYear(), now.getMonthValue(), closing, due));
+        }
 
-        // Crear el primer resumen del período actual
-        LocalDate now = LocalDate.now();
-        LocalDate closing = req.closingDay() != null ? now.withDayOfMonth(Math.min(req.closingDay(), now.lengthOfMonth())) : now.plusDays(20);
-        LocalDate due = req.dueDay() != null ? now.plusMonths(1).withDayOfMonth(Math.min(req.dueDay(), now.plusMonths(1).lengthOfMonth())) : closing.plusDays(15);
-
-        CreditCardStatement initialStatement = new CreditCardStatement(saved, now.getYear(), now.getMonthValue(), closing, due);
-        statementRepository.save(initialStatement);
-
-        log.info("💳 Credit card created: {} (**** {}) for user {}", saved.getBankName(), saved.getLastFourDigits(), userId);
         return saved;
     }
 
