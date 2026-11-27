@@ -15,6 +15,8 @@ public class ApplicationDbContext : DbContext
     public DbSet<Installment> Installments { get; set; }
     public DbSet<UserPreferences> UserPreferences { get; set; }
     public DbSet<Receipt> Receipts { get; set; }
+    public DbSet<PaymentSource> PaymentSources { get; set; }
+    public DbSet<OutboxMessage> OutboxMessages { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -58,6 +60,15 @@ public class ApplicationDbContext : DbContext
                 .OnDelete(DeleteBehavior.Restrict);
 
             builder.HasIndex(t => new { t.UserId, t.CreditCardId });
+
+            builder.Property(t => t.PaymentSourceType)
+                .HasConversion<string>()
+                .HasMaxLength(30);
+
+            builder.HasOne<PaymentSource>()
+                .WithMany()
+                .HasForeignKey(t => t.PaymentSourceId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             builder.HasOne(t => t.User)
                 .WithMany()
@@ -108,6 +119,35 @@ public class ApplicationDbContext : DbContext
         });
         modelBuilder.Entity<Category>().ToTable("category");
         modelBuilder.Entity<PaymentMethod>().ToTable("payment_method");
+        modelBuilder.Entity<PaymentSource>(builder =>
+        {
+            builder.ToTable("payment_source");
+            builder.HasKey(source => source.Id);
+            builder.Property(source => source.Type).HasConversion<string>().HasMaxLength(30).IsRequired();
+            builder.Property(source => source.BankName).HasMaxLength(100);
+            builder.Property(source => source.AccountType).HasMaxLength(50);
+            builder.Property(source => source.Network).HasMaxLength(50);
+            builder.Property(source => source.Alias).HasMaxLength(100);
+            builder.Property(source => source.LastFourDigits).HasMaxLength(4);
+            builder.Property(source => source.CreditLimit).HasPrecision(18, 2);
+            builder.Property(source => source.SyncStatus).HasConversion<string>().HasMaxLength(30).IsRequired();
+            builder.Property(source => source.SyncError).HasMaxLength(1000);
+            builder.HasIndex(source => new { source.UserId, source.Type, source.IsActive });
+            builder.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(source => source.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<OutboxMessage>(builder =>
+        {
+            builder.ToTable("outbox_message");
+            builder.HasKey(message => message.Id);
+            builder.Property(message => message.EventType).HasMaxLength(200).IsRequired();
+            builder.Property(message => message.Payload).IsRequired();
+            builder.Property(message => message.LastError).HasMaxLength(2000);
+            builder.HasIndex(message => new { message.PublishedAt, message.NextAttemptAt });
+        });
 
         modelBuilder.Entity<Reimbursement>(builder =>
         {

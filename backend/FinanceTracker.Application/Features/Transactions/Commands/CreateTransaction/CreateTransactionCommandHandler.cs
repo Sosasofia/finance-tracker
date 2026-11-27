@@ -12,6 +12,7 @@ public class CreateTransactionCommandHandler : IRequestHandler<CreateTransaction
     private readonly ITransactionRepository _transactionRepository;
     private readonly ICategoryRepository _categoryRepository;
     private readonly IPaymentMethodRepository _paymentMethodRepository;
+    private readonly IPaymentSourceRepository _paymentSourceRepository;
     private readonly IReceiptRepository _receiptRepository;
     private readonly IEventPublisher _eventPublisher;
 
@@ -19,12 +20,14 @@ public class CreateTransactionCommandHandler : IRequestHandler<CreateTransaction
         ITransactionRepository transactionRepository,
         ICategoryRepository categoryRepository,
         IPaymentMethodRepository paymentMethodRepository,
+        IPaymentSourceRepository paymentSourceRepository,
         IReceiptRepository receiptRepository,
         IEventPublisher eventPublisher)
     {
         _transactionRepository = transactionRepository;
         _categoryRepository = categoryRepository;
         _paymentMethodRepository = paymentMethodRepository;
+        _paymentSourceRepository = paymentSourceRepository;
         _receiptRepository = receiptRepository;
         _eventPublisher = eventPublisher;
     }
@@ -34,8 +37,21 @@ public class CreateTransactionCommandHandler : IRequestHandler<CreateTransaction
         var category = await _categoryRepository.GetByIdAsync(command.CategoryId, command.UserId, ct)
             ?? throw new NotFoundException("Category", command.CategoryId);
 
-        var paymentMethod = await _paymentMethodRepository.GetByIdAsync(command.PaymentMethodId, command.UserId, ct)
-            ?? throw new NotFoundException("Payment Method", command.PaymentMethodId);
+        if (command.PaymentMethodId.HasValue)
+        {
+            _ = await _paymentMethodRepository.GetByIdAsync(command.PaymentMethodId.Value, command.UserId, ct)
+                ?? throw new NotFoundException("Payment Method", command.PaymentMethodId.Value);
+        }
+
+        await PaymentSourceReferenceValidator.ValidateAsync(
+            _paymentSourceRepository,
+            command.UserId,
+            command.PaymentSourceType,
+            command.PaymentSourceId,
+            command.PaymentMethodId,
+            command.IsCreditCardPurchase,
+            command.CreditCardId,
+            ct);
 
         var amount = Money.Create(command.Amount);
         var utcDate = command.Date.Kind == DateTimeKind.Utc
@@ -52,7 +68,9 @@ public class CreateTransactionCommandHandler : IRequestHandler<CreateTransaction
             command.PaymentMethodId,
             command.IsCreditCardPurchase,
             command.CreditCardId,
-            command.Installment?.Number
+            command.Installment?.Number,
+            command.PaymentSourceType,
+            command.PaymentSourceId
         );
 
         if (!string.IsNullOrWhiteSpace(command.Description))

@@ -41,16 +41,22 @@ public class CreateTransactionCommandValidator : AbstractValidator<CreateTransac
         When(x => x.Type == TransactionType.Expense, () =>
         {
             RuleFor(x => x.CategoryId).NotEmpty().WithMessage("Category is required for expenses.");
-            RuleFor(x => x.PaymentMethodId).NotEmpty().WithMessage("Payment method is required for expenses.");
+            RuleFor(x => x)
+                .Must(x => x.PaymentMethodId.HasValue || x.PaymentSourceType.HasValue)
+                .WithMessage("A payment method or payment source type is required for expenses.");
         });
 
         When(x => x.IsCreditCardPurchase, () =>
         {
+            RuleFor(x => x.PaymentSourceType)
+                .Equal(PaymentSourceType.CreditCard)
+                .When(x => x.PaymentSourceType.HasValue)
+                .WithMessage("Credit card purchases must use the credit card payment source.");
             RuleFor(x => x.CreditCardId)
                 .NotEmpty().WithMessage("Credit card is required for credit card purchases.");
             RuleFor(x => x.Installment)
                 .NotNull().WithMessage("Installment details must be provided.")
-                .SetValidator(new InstallmentDtoValidator()!); // Use the nested validator
+                .SetValidator(new InstallmentDtoValidator()!);
         }).Otherwise(() =>
         {
             RuleFor(x => x.CreditCardId)

@@ -32,6 +32,8 @@ public class Transaction
     public Guid? CategoryId { get; private set; }
     public Guid? PaymentMethodId { get; private set; }
     public Guid? CreditCardId { get; private set; }
+    public PaymentSourceType? PaymentSourceType { get; private set; }
+    public Guid? PaymentSourceId { get; private set; }
     public Guid? ReimbursementId { get; private set; }
 
     public virtual Category Category { get; private set; }
@@ -52,10 +54,12 @@ public class Transaction
         TransactionType type,
         Guid userId,
         Guid categoryId,
-        Guid paymentMethodId,
+        Guid? paymentMethodId,
         bool isCreditCardPurchase = false,
         Guid? creditCardId = null,
-        int? installments = null)
+        int? installments = null,
+        PaymentSourceType? paymentSourceType = null,
+        Guid? paymentSourceId = null)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -79,6 +83,8 @@ public class Transaction
             PaymentMethodId = paymentMethodId,
             IsCreditCardPurchase = isCreditCardPurchase,
             CreditCardId = creditCardId,
+            PaymentSourceType = paymentSourceType,
+            PaymentSourceId = paymentSourceId,
             CreatedAt = DateTime.UtcNow
         };
 
@@ -223,6 +229,37 @@ public class Transaction
     {
 
         PaymentMethodId = null;
+        LastModifiedAt = DateTime.UtcNow;
+    }
+
+    public void UpdatePaymentSource(
+        PaymentSourceType paymentSourceType,
+        Guid? paymentSourceId,
+        Guid? paymentMethodId,
+        bool isCreditCardPurchase,
+        Guid? creditCardId)
+    {
+        if (paymentSourceId == Guid.Empty || paymentMethodId == Guid.Empty || creditCardId == Guid.Empty)
+        {
+            throw new DomainException("Payment source IDs cannot be empty.");
+        }
+
+        if (isCreditCardPurchase &&
+            (paymentSourceType != FinanceTracker.Domain.Enums.PaymentSourceType.CreditCard || !creditCardId.HasValue))
+        {
+            throw new DomainException("Credit card purchases require a credit card source.");
+        }
+
+        if (!isCreditCardPurchase && creditCardId.HasValue)
+        {
+            throw new DomainException("A credit card cannot be assigned to a non-credit-card purchase.");
+        }
+
+        PaymentSourceType = paymentSourceType;
+        PaymentSourceId = paymentSourceId;
+        PaymentMethodId = paymentMethodId;
+        IsCreditCardPurchase = isCreditCardPurchase;
+        CreditCardId = creditCardId;
         LastModifiedAt = DateTime.UtcNow;
     }
 

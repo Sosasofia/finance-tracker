@@ -10,7 +10,7 @@ public record CreateTransactionCommand(
     DateTime Date,
     TransactionType Type,
     Guid CategoryId,
-    Guid PaymentMethodId,
+    Guid? PaymentMethodId,
     string? Description = null,
     string? Notes = null,
     string? ReceiptUrl = null,
@@ -18,7 +18,9 @@ public record CreateTransactionCommand(
     Guid? CreditCardId = null,
     InstallmentDto? Installment = null,
     bool IsReimbursement = false,
-    ReimbursementDto? Reimbursement = null
+    ReimbursementDto? Reimbursement = null,
+    PaymentSourceType? PaymentSourceType = null,
+    Guid? PaymentSourceId = null
 ) : IRequest<TransactionResponse>
 {
     public Guid UserId { get; init; }
