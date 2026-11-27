@@ -5,7 +5,7 @@
 .credit-cards-page {
   max-width: 1100px;
   margin: 0 auto;
-  padding: 32px;
+  width: 100%;
 }
 
 .page-header {
@@ -13,7 +13,7 @@
   display: flex;
   justify-content: space-between;
   gap: 24px;
-  margin-bottom: 28px;
+  margin-bottom: 24px;
 }
 
 .page-header h1,
@@ -22,8 +22,15 @@
   margin: 0;
 }
 
+.page-heading h1 {
+  color: var(--color-text-main, #111827);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
 .page-header p {
-  color: #6b7280;
+  color: var(--color-text-muted, #6b7280);
   margin: 8px 0 0;
 }
 
@@ -38,7 +45,13 @@
   align-items: center;
   display: flex;
   gap: 12px;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
+}
+
+.section-heading h2 {
+  color: var(--color-text-main, #111827);
+  font-size: 16px;
+  font-weight: 700;
 }
 
 .source-list {
@@ -48,16 +61,39 @@
 }
 
 .cards-section + .cards-section {
-  margin-top: 28px;
+  margin-top: 24px;
 }
 
 .payment-source-card,
-.source-form-card,
-.empty-card {
-  background-color: #fff;
+.source-form-card {
+  background-color: #fafafa;
   border: 1px solid #e0e0e0;
-  border-radius: 20px;
+  border-radius: 24px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
+}
+
+.payment-source-card,
+.source-form-card {
+  padding: 24px;
+}
+
+.empty-state {
+  color: var(--color-text-muted, #6b7280);
+  font-size: 16px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.payment-source-card mat-card-header,
+.source-form-card mat-card-header,
+.payment-source-card mat-card-content,
+.source-form-card mat-card-content {
+  padding: 0;
+}
+
+.payment-source-card mat-card-content,
+.source-form-card mat-card-content {
+  margin-top: 16px;
 }
 
 .card-details {
@@ -74,7 +110,7 @@
 
 .card-detail span,
 .statement-dates {
-  color: #6b7280;
+  color: var(--color-text-muted, #6b7280);
 }
 
 .statement-dates {
@@ -89,7 +125,7 @@
 .add-source-panel {
   border-bottom: 1px solid #e0e0e0;
   border-top: 1px solid #e0e0e0;
-  margin-bottom: 28px;
+  margin-bottom: 24px;
   padding: 20px 0;
 }
 
@@ -109,10 +145,6 @@
 
 .source-type-actions button {
   min-height: 44px;
-}
-
-.add-source-grid {
-  display: block;
 }
 
 .source-form-card {
@@ -140,11 +172,15 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-@media (max-width: 700px) {
-  .credit-cards-page {
-    padding: 20px 16px;
+@media (max-width: 900px) {
+  .payment-source-card,
+  .source-form-card {
+    border-radius: 20px;
+    padding: 20px;
   }
+}
 
+@media (max-width: 700px) {
   .page-header {
     align-items: stretch;
     flex-direction: column;
