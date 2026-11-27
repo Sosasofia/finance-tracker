@@ -91,7 +91,7 @@ export class MainLayoutComponent implements OnInit {
     {
       path: '/payment-sources',
       icon: 'account_balance_wallet',
-      label: 'Payment Sources',
+      label: 'Wallet',
       mobileOnly: false,
     },
     { path: '/settings', icon: 'settings', label: 'Settings', mobileOnly: false },
