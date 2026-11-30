@@ -45,7 +45,7 @@
   </ItemGroup>
 
   <ItemGroup>
-	  <ProjectReference Include="..\..\frontend\frontend.esproj">
+	  <ProjectReference Include="..\..\frontend\frontend.esproj" Condition="'$(SkipFrontendBuild)' != 'true'">
 		  <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
 	  </ProjectReference>
     <ProjectReference Include="..\FinanceTracker.Application\FinanceTracker.Application.csproj" />
@@ -55,7 +55,7 @@
   <Target
       Name="RunNpmInstall"
       BeforeTargets="Build"
-      Condition="'$(RunNpmInstall)' == 'true'">
+      Condition="'$(RunNpmInstall)' == 'true' And '$(SkipFrontendBuild)' != 'true'">
     <Exec
         Command="npm install"
         WorkingDirectory="$(SpaRoot)" />

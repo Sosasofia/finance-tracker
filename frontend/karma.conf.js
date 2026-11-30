@@ -25,6 +25,12 @@
       subdir: ".",
       reporters: [{ type: "html" }, { type: "text-summary" }],
     },
+    customLaunchers: {
+      ChromeHeadlessCI: {
+        base: 'ChromeHeadless',
+        flags: ['--no-sandbox', '--disable-gpu']
+      }
+    },
     reporters: ["progress", "kjhtml"],
     port: 9876,
     colors: true,

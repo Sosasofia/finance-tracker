@@ -44,6 +44,19 @@ export const routes: Routes = [
           import('./features/analytics/analytics.component').then((m) => m.AnalyticsComponent),
       },
       {
+        path: 'payment-sources',
+        title: 'Payment Sources',
+        loadComponent: () =>
+          import('./features/credit-cards/credit-cards.component').then(
+            (m) => m.CreditCardsComponent
+          ),
+      },
+      {
+        path: 'credit-cards',
+        redirectTo: 'payment-sources',
+        pathMatch: 'full',
+      },
+      {
         path: 'settings',
         title: 'Settings',
         loadComponent: () =>

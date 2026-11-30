@@ -6,6 +6,7 @@ using FinanceTracker.Application.Common.Interfaces;
 using FinanceTracker.Application.Common.Interfaces.Services;
 using FinanceTracker.Domain.Interfaces;
 using FinanceTracker.Infrastructure.Files;
+using FinanceTracker.Infrastructure.Messaging;
 using FinanceTracker.Infrastructure.Persistence;
 using FinanceTracker.Infrastructure.Repositories;
 using FinanceTracker.Infrastructure.Services;
@@ -48,6 +49,8 @@ public static class InfrastructureDependencyInjection
         services.AddScoped<ITransactionRepository, TransactionRepository>();
         services.AddScoped<ICategoryRepository, CategoryRepository>();
         services.AddScoped<IPaymentMethodRepository, PaymentMethodRepository>();
+        services.AddScoped<IPaymentSourceRepository, PaymentSourceRepository>();
+        services.AddScoped<IOutboxMessageRepository, OutboxMessageRepository>();
         services.AddScoped<IUserPreferencesRepository, UserPreferencesRepository>();
         services.AddScoped<IReceiptRepository, ReceiptRepository>();
 
@@ -111,6 +114,18 @@ public static class InfrastructureDependencyInjection
         });
 
         services.AddScoped<IReceiptStorageService, AzureBlobStorageService>();
+
+        var kafkaEnabled = configuration.GetValue<bool>("Kafka:Enabled", false);
+        if (kafkaEnabled)
+        {
+            services.AddSingleton<IEventPublisher, KafkaEventPublisher>();
+            services.AddHostedService<PaymentSourceOutboxProcessor>();
+            services.AddHostedService<PaymentSourceSyncConsumer>();
+        }
+        else
+        {
+            services.AddSingleton<IEventPublisher, NoOpEventPublisher>();
+        }
 
         return services;
     }

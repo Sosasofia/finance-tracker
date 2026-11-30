@@ -49,6 +49,11 @@ Copy `frontend\.env.example` to `frontend\.env` and set:
 The frontend environment file is generated during its start/build commands.
 Do not commit credentials or tokens.
 
+During local development, Angular proxies `/card-service` to the HTTP
+card-service container. This avoids mixed-content blocking when the Angular
+development server is running over HTTPS. Restart `npm start` after changing
+the proxy configuration.
+
 ### 4. Configure the API
 
 The API project is `backend\FinanceTracker.Server`. Use .NET user secrets or
@@ -146,25 +151,49 @@ Open `https://localhost:57861/` for the application. The API runs at
 `https://localhost:7036/`.
 
 The API applies pending EF Core migrations when running in Development, including
-the receipt table migration. Make sure the configured SQL Server is reachable
+the receipt, payment-source, and outbox tables. Make sure the configured SQL Server is reachable
 before starting or restarting the API after a migration is added. If the API
 was already running when the migration was created, stop and start it again so
 the migration runs before uploading a receipt.
 
-## Optional telemetry dashboard
+## Local microservices demo
 
-The repository's Docker Compose file starts only the Aspire Dashboard; it does
-not start SQL Server or any other database.
+The Docker Compose setup includes Kafka, the Java card-service, and a
+PostgreSQL database dedicated to the card-service. PostgreSQL data is persisted
+in the `card_postgres_data` Docker volume, so card records survive container
+restarts.
+
+Start the local services with:
 
 ```powershell
-docker compose up -d
+docker compose up -d --build card-postgres card-service kafka
 ```
 
-Open `http://localhost:18888` to view telemetry. Stop the dashboard with:
+The card-service API is available at `http://localhost:8081` and PostgreSQL is
+published on host port `5433`. Open `http://localhost:8090` for Kafka UI.
+
+Run Kafka and the card-service before using credit-card sources. The .NET API
+persists cards in FinanceTrackerDB and keeps a Kafka outbox until the Java
+service acknowledges the same-ID mirror. Cards remain unavailable for new
+credit-card transactions while their sync status is pending or failed. The
+card-service publishes existing cards at startup for import into FinanceTrackerDB.
+Bank accounts, debit cards, and credit-card creation are managed through the
+authenticated .NET API; the Java service continues to handle card statements.
+
+To include the telemetry dashboard and all other development services:
+
+```powershell
+docker compose up -d --build
+```
+
+Stop the services with:
 
 ```powershell
 docker compose down
 ```
+
+Use `docker compose down -v` only when intentionally resetting the local
+PostgreSQL data volume.
 
 ## Testing
 

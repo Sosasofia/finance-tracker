@@ -1,4 +1,5 @@
 ﻿using FinanceTracker.Domain.Enums;
+using FinanceTracker.Domain.Events;
 using FinanceTracker.Domain.Exceptions;
 using FinanceTracker.Domain.ValueObjects;
 
@@ -6,6 +7,10 @@ namespace FinanceTracker.Domain.Entities;
 
 public class Transaction
 {
+    private readonly List<IDomainEvent> _domainEvents = [];
+    public IReadOnlyCollection<IDomainEvent> DomainEvents => _domainEvents.AsReadOnly();
+    public void ClearDomainEvents() => _domainEvents.Clear();
+
     private readonly List<Installment> _installments = [];
 
     public Guid Id { get; private set; }
@@ -26,6 +31,9 @@ public class Transaction
 
     public Guid? CategoryId { get; private set; }
     public Guid? PaymentMethodId { get; private set; }
+    public Guid? CreditCardId { get; private set; }
+    public PaymentSourceType? PaymentSourceType { get; private set; }
+    public Guid? PaymentSourceId { get; private set; }
     public Guid? ReimbursementId { get; private set; }
 
     public virtual Category Category { get; private set; }
@@ -46,7 +54,12 @@ public class Transaction
         TransactionType type,
         Guid userId,
         Guid categoryId,
-        Guid paymentMethodId)
+        Guid? paymentMethodId,
+        bool isCreditCardPurchase = false,
+        Guid? creditCardId = null,
+        int? installments = null,
+        PaymentSourceType? paymentSourceType = null,
+        Guid? paymentSourceId = null)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -58,7 +71,7 @@ public class Transaction
             throw new DomainException("Transaction must belong to a user.");
         }
 
-        return new Transaction
+        var transacion = new Transaction
         {
             Id = Guid.NewGuid(),
             Money = money,
@@ -68,8 +81,28 @@ public class Transaction
             UserId = userId,
             CategoryId = categoryId,
             PaymentMethodId = paymentMethodId,
+            IsCreditCardPurchase = isCreditCardPurchase,
+            CreditCardId = creditCardId,
+            PaymentSourceType = paymentSourceType,
+            PaymentSourceId = paymentSourceId,
             CreatedAt = DateTime.UtcNow
         };
+
+        transacion._domainEvents.Add(new TransactionCreatedEvent()
+        {
+            TransactionId = transacion.Id,
+            UserId = userId,
+            Amount = money.Amount,
+            Currency = money.Currency,
+            Type = type.ToString(),
+            Name = name,
+            Date = date,
+            IsCreditCardPurchase = isCreditCardPurchase,
+            CreditCardId = creditCardId,
+            Installments = installments
+        });
+
+        return transacion;
     }
 
     public void UpdateDetails(string newName, string? newDescription)
@@ -199,10 +232,47 @@ public class Transaction
         LastModifiedAt = DateTime.UtcNow;
     }
 
+    public void UpdatePaymentSource(
+        PaymentSourceType paymentSourceType,
+        Guid? paymentSourceId,
+        Guid? paymentMethodId,
+        bool isCreditCardPurchase,
+        Guid? creditCardId)
+    {
+        if (paymentSourceId == Guid.Empty || paymentMethodId == Guid.Empty || creditCardId == Guid.Empty)
+        {
+            throw new DomainException("Payment source IDs cannot be empty.");
+        }
+
+        if (isCreditCardPurchase &&
+            (paymentSourceType != FinanceTracker.Domain.Enums.PaymentSourceType.CreditCard || !creditCardId.HasValue))
+        {
+            throw new DomainException("Credit card purchases require a credit card source.");
+        }
+
+        if (!isCreditCardPurchase && creditCardId.HasValue)
+        {
+            throw new DomainException("A credit card cannot be assigned to a non-credit-card purchase.");
+        }
+
+        PaymentSourceType = paymentSourceType;
+        PaymentSourceId = paymentSourceId;
+        PaymentMethodId = paymentMethodId;
+        IsCreditCardPurchase = isCreditCardPurchase;
+        CreditCardId = creditCardId;
+        LastModifiedAt = DateTime.UtcNow;
+    }
+
     public void SoftDelete()
     {
         IsDeleted = true;
         DeletedAt = DateTime.UtcNow;
+
+        _domainEvents.Add(new TransactionDeletedEvent
+        {
+            TransactionId = Id,
+            UserId = UserId
+        });
     }
 
     public void Restore()

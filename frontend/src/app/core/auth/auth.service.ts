@@ -1,8 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { BehaviorSubject, Observable, of, switchMap, map } from 'rxjs';
-import { tap, catchError } from 'rxjs/operators';
+import { BehaviorSubject, Observable, of } from 'rxjs';
+import { catchError, tap } from 'rxjs/operators';
 
 import { environment } from '../../../environments/environment';
 import { AuthResponse } from '../../shared/models/auth-response.model';
@@ -43,21 +43,19 @@ export class AuthService {
       .post<AuthResponse>(`${this.apiUrl}/login`, credentials, {
         withCredentials: true,
       })
-      .pipe(
-        switchMap((authResponse) => {
-          return this.checkSession().pipe(map(() => authResponse));
-        })
-      );
+      .pipe(tap((authResponse) => this.setAuthenticatedUser(authResponse.user)));
   }
 
   register(credentials: any): Observable<AuthResponse> {
     return this.http
       .post<AuthResponse>(`${this.apiUrl}/register`, credentials, { withCredentials: true })
-      .pipe(
-        switchMap((authResponse) => {
-          return this.checkSession().pipe(map(() => authResponse));
-        })
-      );
+      .pipe(tap((authResponse) => this.setAuthenticatedUser(authResponse.user)));
+  }
+
+  googleLogin(idToken: string): Observable<AuthResponse> {
+    return this.http
+      .post<AuthResponse>(`${this.apiUrl}/google-login`, { idToken }, { withCredentials: true })
+      .pipe(tap((authResponse) => this.setAuthenticatedUser(authResponse.user)));
   }
 
   logout() {
@@ -70,5 +68,10 @@ export class AuthService {
         this.isAuthenticatedSubject.next(false);
       })
     );
+  }
+
+  private setAuthenticatedUser(user: UserSessionDto): void {
+    this.currentUser.set(user);
+    this.isAuthenticatedSubject.next(true);
   }
 }

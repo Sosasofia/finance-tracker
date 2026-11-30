@@ -1,0 +1,11 @@
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://card-postgres:5432/carddb}
+    driver-class-name: org.postgresql.Driver
+    username: ${SPRING_DATASOURCE_USERNAME:cardservice}
+    password: ${SPRING_DATASOURCE_PASSWORD:cardservice_dev}
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false

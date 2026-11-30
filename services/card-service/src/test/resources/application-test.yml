@@ -1,0 +1,27 @@
+spring:
+  application:
+    name: card-service-test
+
+  datasource:
+    url: jdbc:h2:mem:carddb_test;DB_CLOSE_DELAY=-1;MODE=PostgreSQL
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+
+  kafka:
+    bootstrap-servers: localhost:9092
+    listener:
+      auto-startup: false
+
+server:
+  port: -1
+
+topics:
+  transaction-created: finance.transactions.created
+  transaction-deleted: finance.transactions.deleted
+  card-alerts: finance.cards.alerts
