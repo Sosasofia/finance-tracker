@@ -3,45 +3,44 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace FinanceTracker.Infrastructure.Persistence.Migrations
+namespace FinanceTracker.Infrastructure.Persistence.Migrations;
+
+/// <inheritdoc />
+public partial class AddCreditCardIdToTransactions : Migration
 {
     /// <inheritdoc />
-    public partial class AddCreditCardIdToTransactions : Migration
+    protected override void Up(MigrationBuilder migrationBuilder)
     {
-        /// <inheritdoc />
-        protected override void Up(MigrationBuilder migrationBuilder)
-        {
-            migrationBuilder.DropIndex(
-                name: "IX_transaction_UserId",
-                table: "transaction");
+        migrationBuilder.DropIndex(
+            name: "IX_transaction_UserId",
+            table: "transaction");
 
-            migrationBuilder.AddColumn<Guid>(
-                name: "CreditCardId",
-                table: "transaction",
-                type: "uniqueidentifier",
-                nullable: true);
+        migrationBuilder.AddColumn<Guid>(
+            name: "CreditCardId",
+            table: "transaction",
+            type: "uniqueidentifier",
+            nullable: true);
 
-            migrationBuilder.CreateIndex(
-                name: "IX_transaction_UserId_CreditCardId",
-                table: "transaction",
-                columns: new[] { "UserId", "CreditCardId" });
-        }
+        migrationBuilder.CreateIndex(
+            name: "IX_transaction_UserId_CreditCardId",
+            table: "transaction",
+            columns: new[] { "UserId", "CreditCardId" });
+    }
 
-        /// <inheritdoc />
-        protected override void Down(MigrationBuilder migrationBuilder)
-        {
-            migrationBuilder.DropIndex(
-                name: "IX_transaction_UserId_CreditCardId",
-                table: "transaction");
+    /// <inheritdoc />
+    protected override void Down(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.DropIndex(
+            name: "IX_transaction_UserId_CreditCardId",
+            table: "transaction");
 
-            migrationBuilder.DropColumn(
-                name: "CreditCardId",
-                table: "transaction");
+        migrationBuilder.DropColumn(
+            name: "CreditCardId",
+            table: "transaction");
 
-            migrationBuilder.CreateIndex(
-                name: "IX_transaction_UserId",
-                table: "transaction",
-                column: "UserId");
-        }
+        migrationBuilder.CreateIndex(
+            name: "IX_transaction_UserId",
+            table: "transaction",
+            column: "UserId");
     }
 }
