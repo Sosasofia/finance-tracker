@@ -151,7 +151,7 @@ Open `https://localhost:57861/` for the application. The API runs at
 `https://localhost:7036/`.
 
 The API applies pending EF Core migrations when running in Development, including
-the receipt table migration. Make sure the configured SQL Server is reachable
+the receipt, payment-source, and outbox tables. Make sure the configured SQL Server is reachable
 before starting or restarting the API after a migration is added. If the API
 was already running when the migration was created, stop and start it again so
 the migration runs before uploading a receipt.
@@ -171,6 +171,14 @@ docker compose up -d --build card-postgres card-service kafka
 
 The card-service API is available at `http://localhost:8081` and PostgreSQL is
 published on host port `5433`. Open `http://localhost:8090` for Kafka UI.
+
+Run Kafka and the card-service before using credit-card sources. The .NET API
+persists cards in FinanceTrackerDB and keeps a Kafka outbox until the Java
+service acknowledges the same-ID mirror. Cards remain unavailable for new
+credit-card transactions while their sync status is pending or failed. The
+card-service publishes existing cards at startup for import into FinanceTrackerDB.
+Bank accounts, debit cards, and credit-card creation are managed through the
+authenticated .NET API; the Java service continues to handle card statements.
 
 To include the telemetry dashboard and all other development services:
 

@@ -59,6 +59,25 @@ Authorization: Bearer <token>
 | GET | `/api/payment-methods/{id}` | Gets a specific payment method by its ID. |
 | DELETE | `/api/payment-methods/{id}` | Deletes an existing payment method owned by the user. |
 
+### Payment Sources
+
+FinanceTrackerDB is the canonical store for bank accounts, debit cards, and credit cards. The
+authenticated .NET API derives the user ID from the JWT; clients must not send `X-User-Id`.
+
+| Method | Path | Summary |
+| --- | --- | --- |
+| GET | `/api/payment-sources/bank-accounts` | Lists the user's active bank accounts. |
+| POST | `/api/payment-sources/bank-accounts` | Creates a bank account for transfers. |
+| GET | `/api/payment-sources/debit-cards` | Lists the user's active debit cards. |
+| POST | `/api/payment-sources/debit-cards` | Creates a debit card. |
+| GET | `/api/payment-sources/credit-cards` | Lists the user's active credit cards and card-service sync status. |
+| POST | `/api/payment-sources/credit-cards` | Creates a canonical credit card and queues its same-ID card-service mirror. |
+
+Credit-card creation returns `syncStatus: "Pending"` until the card-service confirms its mirror.
+The card-service continues to own credit-card statements and consumes `finance.cards.sync-requested`;
+mirror acknowledgments are processed asynchronously. Bank accounts and debit cards are not stored
+in the card-service database.
+
 ### Transactions
 | Method | Path | Summary |
 | --- | --- | --- |
@@ -646,7 +665,9 @@ Endpoints for managing user transactions.
 | receiptUrl | string | No | |
 | type | `TransactionType` | No | |
 | categoryId | string (uuid) | **Yes** | |
-| paymentMethodId | string (uuid) | **Yes** | |
+| paymentMethodId | string (uuid) | No | Legacy/custom method; may be omitted when `paymentSourceType` is supplied. |
+| paymentSourceType | `PaymentSourceType` | No | Cash, Debit, CreditCard, or Transfer. |
+| paymentSourceId | string (uuid) | No | Selected debit card, credit card, or bank account ID. |
 | isCreditCardPurchase | boolean | No | |
 | creditCardId | string (uuid) | Required when `isCreditCardPurchase` is true | Selected card-service credit card |
 | installment | `InstallmentDto` | No | |
@@ -707,6 +728,60 @@ Endpoints for managing user transactions.
 | type | `TransactionType` | No | |
 | categoryId | string (uuid) | No | |
 | paymentMethodId | string (uuid) | No | |
+| paymentSourceType | `PaymentSourceType` | No | |
+| paymentSourceId | string (uuid) | No | |
+| isCreditCardPurchase | boolean | No | |
+| creditCardId | string (uuid) | No | |
+| installment | `InstallmentDto` | No | |
+
+### `PaymentSourceType`
+
+Enum (string)
+
+  * `Cash`
+  * `Debit`
+  * `CreditCard`
+  * `Transfer`
+
+### `CreateBankAccountRequest`
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| bankName | string | Yes | |
+| accountType | string | Yes | Checking, savings, or other. |
+| alias | string | No | |
+| lastFourDigits | string | No | Exactly four digits; do not send a full account number. |
+
+### `CreateDebitCardRequest`
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| bankName | string | Yes | |
+| network | string | Yes | |
+| alias | string | No | |
+| lastFourDigits | string | Yes | Exactly four digits; do not send a full card number. |
+
+### `BankAccountResponse`
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| id | string (uuid) | Yes | |
+| bankName | string | Yes | |
+| accountType | string | Yes | |
+| alias | string | No | |
+| lastFourDigits | string | No | |
+| active | boolean | Yes | |
+
+### `DebitCardResponse`
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| id | string (uuid) | Yes | |
+| bankName | string | Yes | |
+| network | string | Yes | |
+| alias | string | No | |
+| lastFourDigits | string | Yes | |
+| active | boolean | Yes | |
 | category | `CategoryDto` | No | |
 | installments | array (`InstallmentResponse`) | No | |
 | reimbursement | `ReimbursementDto` | No | |

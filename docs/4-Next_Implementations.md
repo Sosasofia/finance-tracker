@@ -82,7 +82,16 @@ out of sync with the restored main-API transaction.
 - [ ] Add card removal confirmation with clear inactive-card messaging.
 - [ ] Add focused Angular tests for card create, list, deactivation, and restore flows.
 
-## Priority 8: cloud deployment
+## Priority 8: API Gateway & Centralized Routing (YARP / Azure APIM)
+
+- [ ] Implement an API Gateway pattern using YARP (Yet Another Reverse Proxy in .NET) or Azure API Management.
+- [ ] Route `/api/transactions/*` and core endpoints to the .NET Transaction Service (`localhost:7036`).
+- [ ] Route `/api/cards/*` and credit card endpoints to the Java Card Service (`localhost:8081`).
+- [ ] Centralize JWT authentication validation and CORS headers at the gateway level.
+- [ ] Remove dev proxy dependence (`proxy.conf.js`) so the frontend only consumes a single API Gateway URL.
+- [ ] Implement rate limiting and correlation IDs (`X-Correlation-ID`) across HTTP requests and Kafka headers.
+
+## Priority 9: cloud deployment
 
 Deployment is not a current implementation item. It should be planned and
 executed only after the local microservice behavior is stable.

@@ -13,6 +13,7 @@
   deployment.
 - [Setup guide](3-Setup.md) - Prerequisites, secrets, local startup, telemetry,
   and testing commands.
+- [How to run local environment](HOW_TO_RUN.md) - Complete runbook to launch Docker infra (Kafka, Postgres), .NET backend, Java card-service, and Notification service.
 
 ## Feature and change documentation
 
@@ -25,8 +26,8 @@ providing a home for detailed technical changes.
 - [Receipt library and SAS access](features/Receipts_Library_and_SAS.md) -
   Private Blob Storage receipts, secure viewing, processing, and deletion.
 - [Credit card and transaction flow](features/Credit_Card_Transaction_Flow.md) -
-  Card selection, Kafka synchronization, deletion, restoration, and card
-  lifecycle behavior.
+  Canonical payment-source storage, same-ID card mirroring, synchronization,
+  transaction events, and card lifecycle behavior.
 - [Microservices local development](features/Microservices_Local_Development.md) -
   Java card-service, Kafka, PostgreSQL, Docker Compose, demo startup, and
   current local-only boundaries. Cloud deployment is planned as a future

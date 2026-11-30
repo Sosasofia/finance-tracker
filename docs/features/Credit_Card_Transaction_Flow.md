@@ -5,27 +5,150 @@ FinanceTracker, the Java card-service, and Kafka.
 
 ## Current model
 
-The main API owns transactions and stores an optional `CreditCardId` on each
-credit-card purchase. The card-service owns cards, statements, and the
-card-expense projection. The transaction ID is the correlation key used to
-keep the projection synchronized.
+FinanceTrackerDB and the .NET API are canonical for bank accounts, debit cards,
+and credit cards. A credit card is written to the main database together with a
+transactional outbox message; the Java card-service keeps a same-ID mirror for
+statements and card-expense processing. Payment-source reads and writes are
+user-scoped by the authenticated .NET API.
+
+Bank-account and debit-card records are stored only in FinanceTrackerDB.
 
 ```mermaid
 flowchart LR
-    U[Frontend] -->|X-User-Id| C[Java card-service]
-    U -->|authenticated cookie| A[.NET main API]
+    U[Frontend] -->|JWT| A[.NET main API]
+    A --> M[(FinanceTrackerDB)]
+    A --> O[Transactional outbox]
+    O -->|finance.cards.sync-requested| K[Kafka]
+    K --> C[Java card-service]
+    C --> P[(Card PostgreSQL)]
+    C -->|finance.cards.sync-acknowledged| K
+    K --> A
     A -->|finance.transactions.created| K[Kafka]
     A -->|finance.transactions.deleted| K
-    K -->|created/deleted events| C
-    C --> P[(PostgreSQL)]
-    A --> M[(Main SQL database)]
+    K -->|transaction events| C
+```
+
+Credit cards expose a `Pending`, `Synced`, or `Failed` mirror status. The
+transaction form does not allow a card purchase until the matching Java mirror
+has acknowledged persistence.
+
+## Implementation details
+
+### Persisted model and ownership
+
+| Payment choice | FinanceTrackerDB (`payment_source`) | Card-service PostgreSQL |
+| --- | --- | --- |
+| Cash | Not persisted as a source | Not stored |
+| Debit card | Canonical record | Not stored |
+| Bank transfer account | Canonical record (`Transfer` type) | Not stored |
+| Credit card | Canonical record and sync status | Same-ID mirror for statements and card expenses |
+
+`payment_source` records are scoped to a user and contain the source type,
+bank/account or card metadata, active state, and sync state. The schema stores
+only masked card/account details such as the last four digits; full account or
+card numbers and security codes are not part of this flow. `transaction`
+contains nullable `PaymentSourceId` and `PaymentSourceType` columns, while
+`PaymentMethodId` and `CreditCardId` remain for compatibility with existing
+transactions and card-service events. The source foreign key uses restricted
+deletion so a source cannot be physically removed while transactions reference
+it.
+
+### API and transaction form
+
+The authenticated .NET API exposes user-scoped list and create operations:
+
+| Operation | Route |
+| --- | --- |
+| List/create bank accounts | `GET` / `POST /api/payment-sources/bank-accounts` |
+| List/create debit cards | `GET` / `POST /api/payment-sources/debit-cards` |
+| List/create credit cards | `GET` / `POST /api/payment-sources/credit-cards` |
+
+The controller takes the user ID from the authenticated request rather than
+the request body. Responses include `syncStatus` and `syncError`; bank
+accounts and debit cards use `NotRequired`, while credit cards move through
+`Pending`, `Synced`, or `Failed`.
+
+The Angular form uses one payment-type selection. It reveals a source selector
+only when that choice needs one, and exposes installments only for credit-card
+expenses. Choosing Credit Card sets `isCreditCardPurchase` automatically and
+sends the chosen ID as both `paymentSourceId` and the legacy `creditCardId`.
+The API validates that a referenced source is active, belongs to the
+authenticated user, and matches the submitted type. A credit-card transaction
+also requires a `Synced` card. If the user has not configured debit cards or
+bank accounts, the form retains the existing generic payment-method fallback;
+Cash remains selectable without a persisted source.
+
+The payment-source management page creates all source types through the .NET
+API. It combines canonical credit-card data and synchronization status from
+that API with statement details from the Java service by card ID. If statement
+details cannot be loaded, the canonical source list can still be displayed.
+
+### Outbox, acknowledgment, and retry behavior
+
+Creating a credit card writes its `payment_source` row and serialized
+`outbox_message` row in the same FinanceTrackerDB save. The outbox event ID is
+also used as the mirror request ID; the card ID is retained across both
+databases. The background processor reads pending messages in batches of 20.
+After a successful Kafka publish it waits 30 seconds for an acknowledgment
+before publishing again. Publication failures and negative acknowledgments
+are recorded and retried with exponential backoff, capped at 300 seconds.
+There is no maximum attempt count.
+
+The card-service upserts by card ID, rejects an ID already owned by a different
+user, and creates the initial open statement only for a new card. It publishes
+an acknowledgment keyed by card ID after saving. The .NET consumer updates
+the source status and completes the outbox row only on a successful
+acknowledgment. Duplicate deliveries are therefore expected and handled
+idempotently; this is eventual, at-least-once delivery rather than a
+cross-database transaction.
+
+| Kafka topic | Direction | Purpose |
+| --- | --- | --- |
+| `finance.cards.sync-requested` | .NET to Java | Create or update the Java mirror |
+| `finance.cards.sync-acknowledged` | Java to .NET | Record mirror success or failure |
+
+The supporting SQL Server migrations are
+`20261127021049_AddTransactionPaymentSources` and
+`20261127024055_AddPaymentSourcesAndOutbox`. Development startup applies
+pending migrations automatically; production deployments must apply them
+through the normal database migration process before using these endpoints.
+
+## Create and mirror a credit card
+
+The frontend creates credit cards through the authenticated .NET API. Saving a
+credit card and its outbox message is atomic in FinanceTrackerDB. The outbox
+retries Kafka publication until the Java card-service stores the same ID and
+acknowledges it; the .NET consumer then marks the card `Synced`, according to
+the retry behavior above.
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant Angular
+    participant Main as .NET Main API
+    participant SQL as FinanceTrackerDB
+    participant Outbox
+    participant Kafka
+    participant Card as Java Card-Service
+    participant PG as Card PostgreSQL
+
+    User->>Angular: Add credit card
+    Angular->>Main: POST /api/payment-sources/credit-cards
+    Main->>SQL: Save card + outbox row in one transaction
+    Outbox->>Kafka: Publish finance.cards.sync-requested
+    Kafka-->>Card: Deliver same-ID mirror request
+    Card->>PG: Upsert card and initial statement
+    Card->>Kafka: Publish finance.cards.sync-acknowledged
+    Kafka-->>Main: Deliver mirror acknowledgment
+    Main->>SQL: Mark card Synced and complete outbox row
 ```
 
 ## Create a credit-card transaction
 
-The frontend sends the selected card ID when `isCreditCardPurchase` is true.
-The main API stores both values and publishes a
-`finance.transactions.created` event.
+The frontend sends the selected card ID as both `creditCardId` and
+`paymentSourceId` when `isCreditCardPurchase` is true. The main API checks that
+the source belongs to the authenticated user and is synchronized before it
+saves the transaction and publishes `finance.transactions.created`.
 
 ```mermaid
 sequenceDiagram
@@ -39,8 +162,8 @@ sequenceDiagram
 
     User->>Angular: Select credit card and create transaction
     Angular->>Main: POST /api/transactions
-    Main->>Main: Validate user, category, payment method and card ID
-    Main->>SQL: Save transaction with CreditCardId
+    Main->>Main: Validate user, category, and synchronized card ownership
+    Main->>SQL: Save transaction with source and credit-card IDs
     Main->>Kafka: Publish TransactionCreatedEvent
     Kafka-->>Card: Deliver created event
     Card->>PG: Find card by creditCardId and userId
@@ -184,12 +307,14 @@ flowchart TD
 
 This is an eventual-consistency flow, not a distributed transaction.
 
-- The transaction is saved and published only after the main database save.
-- Kafka publication failures are currently returned as service failures.
-- The card-service acknowledges consumed events after processing.
-- Kafka records are not replayed automatically if card data is missing at the
-  exact processing time.
-- Duplicate events may be possible, so projection code should be idempotent.
+- Credit-card rows and mirror requests are committed atomically in the main
+  database. Outbox publication retries until the card-service acknowledgment
+  completes the row.
+- The Java mirror uses the main credit-card ID and handles duplicate mirror
+  messages idempotently; it acknowledges only after the database write succeeds.
+- Transaction-created/deleted event publishing remains separate from this
+  payment-source outbox; a transaction event can still fail after its database
+  write.
 - The card-expense table is keyed by `transactionId` lookup and acts as the
   projection's idempotency/removal link.
 
@@ -202,4 +327,5 @@ This is an eventual-consistency flow, not a distributed transaction.
 4. Publish update/amount-change events if transaction editing is allowed.
 5. Make both created and deleted consumers idempotent.
 6. Consider a dead-letter topic for events that cannot be processed.
-7. Add outbox/inbox patterns if stronger delivery guarantees are required.
+7. Add an outbox for transaction-created/deleted events to provide the same
+   delivery guarantees as payment-source mirroring.
