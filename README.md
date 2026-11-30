@@ -46,6 +46,15 @@ The backend launch profile starts the Angular development server through the
 ASP.NET Core SPA proxy. The application is available at
 `https://localhost:57861/`.
 
+## AI-Assisted Development & Agent Harness
+
+This repository is configured with a structured AI agent harness to keep code generation grounded in the project's Clean Architecture, security boundaries, and CI checks:
+
+* **Repository Guardrails [`copilot-instructions.md`](.github\copilot-instructions.md):** Defines architectural boundaries (Domain invariants, application-owned request/handler contracts, `ICurrentUserService` scoping, and soft-delete filters), documentation sync rules, and deterministic verification commands (`dotnet format`, xUnit, ESLint, and headless Karma specs) that agents run before completing a task.
+* **Modular Skill Library [`.agents/skills/`](.agents\skills):** Stack-specific, on-demand skills for `.NET` best practices, `EF Core`, `C#` async patterns, `Angular` development, clean code/design pattern reviews, and Excalidraw architecture diagramming.
+* **Read-Only MCP Grounding [`.agents/mcp_config.json`](.agents\mcp_config.json):** Connects the `@angular/cli` MCP server with `--read-only` enabled, giving agents live, least-privilege access to Angular CLI and workspace context without permitting unreviewed mutations.
+* **Spec-Driven Workflow:** Features are built in isolated sessions using a `/plan` approval gate prior to implementation to prevent context rot and framework hallucinations.
+
 ## Future features
 
 - Dark mode
