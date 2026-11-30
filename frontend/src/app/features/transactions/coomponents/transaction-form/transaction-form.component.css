@@ -52,6 +52,11 @@
   gap: 12px;
 }
 
+.payment-grid > .installment-grid {
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .payment-empty-state,
 .payment-hint {
   color: #64748b;

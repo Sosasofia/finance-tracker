@@ -142,6 +142,7 @@ export class TransactionFormComponent {
       const type = paymentSourceTypeSignal() as PaymentSourceType | null;
       this.debitCards();
       this.bankAccounts();
+      this.creditCards();
       this.paymentMethods();
       untracked(() => this.configurePaymentSource(type));
     });
@@ -278,6 +279,30 @@ export class TransactionFormComponent {
 
     this.toggleControl(creditCardControl, type === PaymentSourceType.CreditCard);
     this.toggleControl(installmentControl, type === PaymentSourceType.CreditCard);
+    if (type === PaymentSourceType.CreditCard) {
+      this.installmentGroup.patchValue(
+        {
+          number: this.installmentGroup.get('number')?.value ?? 1,
+          interest: this.installmentGroup.get('interest')?.value ?? 0,
+        },
+        { emitEvent: false }
+      );
+      if (creditCardControl?.value == null) {
+        const availableCard = this.creditCards().find(
+          (card) => card.syncStatus === undefined || card.syncStatus === 'Synced'
+        );
+        if (availableCard) creditCardControl?.setValue(availableCard.id, { emitEvent: false });
+      }
+    }
+
+    if (type === PaymentSourceType.Debit && sourceControl?.value == null) {
+      const firstDebitCard = this.debitCards()[0];
+      if (firstDebitCard) sourceControl?.setValue(firstDebitCard.id, { emitEvent: false });
+    } else if (type === PaymentSourceType.Transfer && sourceControl?.value == null) {
+      const firstBankAccount = this.bankAccounts()[0];
+      if (firstBankAccount) sourceControl?.setValue(firstBankAccount.id, { emitEvent: false });
+    }
+
     this.toggleControl(
       sourceControl,
       type === PaymentSourceType.Debit || type === PaymentSourceType.Transfer
@@ -294,6 +319,12 @@ export class TransactionFormComponent {
     } else if (needsFallback && hasFallbackOptions) {
       paymentMethodControl?.enable({ emitEvent: false });
       paymentMethodControl?.setValidators(Validators.required);
+      if (paymentMethodControl?.value == null) {
+        const firstFallbackMethod = this.fallbackPaymentMethods()[0];
+        if (firstFallbackMethod) {
+          paymentMethodControl?.setValue(firstFallbackMethod.id, { emitEvent: false });
+        }
+      }
     } else {
       paymentMethodControl?.reset(null, { emitEvent: false });
       paymentMethodControl?.clearValidators();

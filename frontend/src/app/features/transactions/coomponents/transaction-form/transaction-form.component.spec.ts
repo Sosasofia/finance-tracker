@@ -181,6 +181,16 @@ describe('TransactionFormComponent', () => {
     expect(numberControl?.enabled).toBeTrue();
     expect(interestControl?.enabled).toBeTrue();
     expect(numberControl?.hasValidator(Validators.required)).toBeTrue();
+    expect(numberControl?.value).toBe(1);
+    expect(interestControl?.value).toBe(0);
+
+    form.get('paymentSourceType')?.setValue(PaymentSourceType.Cash);
+    fixture.detectChanges();
+    form.get('paymentSourceType')?.setValue(PaymentSourceType.CreditCard);
+    fixture.detectChanges();
+
+    expect(numberControl?.value).toBe(1);
+    expect(interestControl?.value).toBe(0);
   });
 
   it('should submit credit-card type and selected source without a separate checkbox', () => {
@@ -229,6 +239,92 @@ describe('TransactionFormComponent', () => {
 
     expect(sourceControl?.enabled).toBeTrue();
     expect(sourceControl?.hasValidator(Validators.required)).toBeTrue();
+    expect(sourceControl?.value).toBe('debit-card-id');
+  });
+
+  it('should select the first synchronized credit card when available', () => {
+    component.transactionForm.get('paymentSourceType')?.setValue(PaymentSourceType.CreditCard);
+    fixture.detectChanges();
+    component.creditCards.set([
+      {
+        id: 'pending-credit-card-id',
+        bankName: 'Pending Bank',
+        network: 'Visa',
+        lastFourDigits: '1111',
+        creditLimit: 10000,
+        syncStatus: 'Pending',
+      },
+      {
+        id: 'synced-credit-card-id',
+        bankName: 'Synced Bank',
+        network: 'Visa',
+        lastFourDigits: '2222',
+        creditLimit: 10000,
+        syncStatus: 'Synced',
+      },
+    ]);
+    fixture.detectChanges();
+
+    expect(component.transactionForm.get('creditCardId')?.value).toBe('synced-credit-card-id');
+  });
+
+  it('should select the first bank account when Transfer is selected', () => {
+    fixture.destroy();
+    mockPaymentSourceService.getBankAccounts.and.returnValue(
+      of([
+        {
+          id: 'bank-account-id',
+          bankName: 'Santander',
+          accountType: 'Checking',
+          active: true,
+        },
+      ])
+    );
+
+    fixture = TestBed.createComponent(TransactionFormComponent);
+    component = fixture.componentInstance;
+    fixture.componentRef.setInput('transactionType', 'expense');
+    fixture.detectChanges();
+
+    component.transactionForm.get('paymentSourceType')?.setValue(PaymentSourceType.Transfer);
+    fixture.detectChanges();
+
+    expect(component.transactionForm.get('paymentSourceId')?.value).toBe('bank-account-id');
+  });
+
+  it('should select a fallback payment method for Debit when no debit cards are available', () => {
+    fixture.destroy();
+    mockPaymentSourceService.getDebitCards.and.returnValue(of([]));
+    mockTransactionService.getPaymentMethods.and.returnValue(
+      of([{ id: 'debit-method-id', name: 'Debit account', type: 'debit' }])
+    );
+
+    fixture = TestBed.createComponent(TransactionFormComponent);
+    component = fixture.componentInstance;
+    fixture.componentRef.setInput('transactionType', 'expense');
+    fixture.detectChanges();
+
+    component.transactionForm.get('paymentSourceType')?.setValue(PaymentSourceType.Debit);
+    fixture.detectChanges();
+
+    expect(component.transactionForm.get('paymentMethodId')?.value).toBe('debit-method-id');
+  });
+
+  it('should select a fallback payment method for Cash when available', () => {
+    fixture.destroy();
+    mockTransactionService.getPaymentMethods.and.returnValue(
+      of([{ id: 'cash-method-id', name: 'Cash wallet', type: 'cash' }])
+    );
+
+    fixture = TestBed.createComponent(TransactionFormComponent);
+    component = fixture.componentInstance;
+    fixture.componentRef.setInput('transactionType', 'expense');
+    fixture.detectChanges();
+
+    component.transactionForm.get('paymentSourceType')?.setValue(PaymentSourceType.Cash);
+    fixture.detectChanges();
+
+    expect(component.transactionForm.get('paymentMethodId')?.value).toBe('cash-method-id');
   });
 
   it('should infer an existing payment type after payment methods load', () => {
