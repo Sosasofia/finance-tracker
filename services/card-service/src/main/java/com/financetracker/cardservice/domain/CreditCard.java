@@ -1,6 +1,7 @@
 package com.financetracker.cardservice.domain;
 
 import jakarta.persistence.*;
+import org.springframework.data.domain.Persistable;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -10,10 +11,9 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "credit_cards")
-public class CreditCard {
+public class CreditCard implements Persistable<UUID> {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     @Column(name = "user_id", nullable = false)
@@ -49,25 +49,21 @@ public class CreditCard {
     @OneToMany(mappedBy = "creditCard", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<CreditCardStatement> statements = new ArrayList<>();
 
-    protected CreditCard() {}
+    @Transient
+    private boolean isNew = true;
+
+    protected CreditCard() {
+        this.isNew = false;
+    }
 
     public CreditCard(UUID userId, String bankName, String network, String alias,
                       String lastFourDigits, BigDecimal creditLimit, Integer closingDay, Integer dueDay) {
-        this.userId = userId;
-        this.bankName = bankName;
-        this.network = network;
-        this.alias = alias;
-        this.lastFourDigits = lastFourDigits;
-        this.creditLimit = creditLimit != null ? creditLimit : BigDecimal.ZERO;
-        this.closingDay = closingDay;
-        this.dueDay = dueDay;
-        this.active = true;
-        this.createdAt = Instant.now();
+        this(UUID.randomUUID(), userId, bankName, network, alias, lastFourDigits, creditLimit, closingDay, dueDay);
     }
 
     public CreditCard(UUID id, UUID userId, String bankName, String network, String alias,
                       String lastFourDigits, BigDecimal creditLimit, Integer closingDay, Integer dueDay) {
-        this.id = id;
+        this.id = id != null ? id : UUID.randomUUID();
         this.userId = userId;
         this.bankName = bankName;
         this.network = network;
@@ -78,6 +74,24 @@ public class CreditCard {
         this.dueDay = dueDay;
         this.active = true;
         this.createdAt = Instant.now();
+        this.isNew = true;
+    }
+
+    @Override
+    public UUID getId() {
+        return id;
+    }
+
+    @Override
+    @Transient
+    public boolean isNew() {
+        return isNew;
+    }
+
+    @PostPersist
+    @PostLoad
+    void markNotNew() {
+        this.isNew = false;
     }
 
     public void updateFromCanonical(String bankName, String network, String alias,
@@ -93,8 +107,6 @@ public class CreditCard {
         this.active = true;
     }
 
-    // Getters y Setters
-    public UUID getId() { return id; }
     public UUID getUserId() { return userId; }
     public String getBankName() { return bankName; }
     public String getNetwork() { return network; }
