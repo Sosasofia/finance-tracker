@@ -488,7 +488,6 @@ publish/
 
 .vs
 appSettings.Development.json
-.agents/
 skills-lock.json
 
 # AI Context & Prompt Dumps
